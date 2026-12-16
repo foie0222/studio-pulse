@@ -105,6 +105,31 @@ def load_channel_tokens() -> tuple[str, str, list[tuple[str, str]]]:
     raise SystemExit("Missing YT_CLIENT_ID / YT_CLIENT_SECRET / YT_TOKEN_1..N environment variables.")
 
 
+def fetch_daily_analytics(creds: Credentials, start_date: str, end_date: str) -> list[dict]:
+    """Fetches daily channel views, watch minutes, and net subscribers from YouTube Analytics API."""
+    try:
+        yta = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+        res = yta.reports().query(
+            ids="channel==MINE",
+            startDate=start_date,
+            endDate=end_date,
+            metrics="views,estimatedMinutesWatched,subscribersGained,subscribersLost",
+            dimensions="day",
+            sort="day",
+        ).execute()
+        out: list[dict] = []
+        for row in res.get("rows") or []:
+            out.append({
+                "day": str(row[0]),
+                "views": int(row[1] or 0),
+                "watch_min": round(float(row[2] or 0.0), 1),
+                "subs_net": int(row[3] or 0) - int(row[4] or 0),
+            })
+        return out
+    except Exception:
+        return []
+
+
 def fetch_analytics_map(creds: Credentials, start_date: str, end_date: str) -> dict[str, dict]:
     try:
         yta = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
@@ -197,6 +222,7 @@ def poll_one_channel(slot: str, cid: str, csec: str, rtoken: str, now_utc: datet
     end_d = now_utc.astimezone(JST).strftime("%Y-%m-%d")
     start_d = (now_utc.astimezone(JST) - timedelta(days=60)).strftime("%Y-%m-%d")
     ana_map = fetch_analytics_map(creds, start_d, end_d)
+    daily_ana = fetch_daily_analytics(creds, start_d, end_d)
     comments = fetch_recent_comments(yt, ch_id)
 
     videos: list[dict] = []
@@ -270,6 +296,7 @@ def poll_one_channel(slot: str, cid: str, csec: str, rtoken: str, now_utc: datet
         "subscribers": int(st.get("subscriberCount") or 0),
         "total_views": int(st.get("viewCount") or 0),
         "video_count": int(st.get("videoCount") or 0),
+        "daily_analytics": daily_ana,
         "videos": videos,
         "recent_comments": comments,
     }
@@ -339,6 +366,135 @@ def seed_local_history_if_available(video_ts: dict[str, list[list]], retro_notes
                 retro_notes[slot] = txt[:1800]
             except Exception:
                 pass
+
+
+def build_growth_series(
+    ch_info: dict,
+    c_pts: list[list],
+    video_ts: dict[str, list[list]],
+    now_utc: datetime,
+) -> tuple[list[dict], list[list]]:
+    """
+    Builds:
+      1) daily_series: [{"date": "YYYY-MM-DD", "daily": int, "cum": int}, ...] ending at exact live total_views.
+      2) intraday_series: [[epoch_ms, total_views], ...] over last 72h combining video_ts history + live 15-min c_pts.
+    """
+    live_total = ch_info["total_views"]
+    now_jst = now_utc.astimezone(JST)
+    today_s = now_jst.strftime("%Y-%m-%d")
+    da = sorted(ch_info.get("daily_analytics") or [], key=lambda x: x["day"])
+
+    # Trim leading zero-view days before channel launch (keep 1 zero day right before first view for clean origin)
+    first_nz = next((i for i, x in enumerate(da) if x["views"] > 0), len(da))
+    start_idx = max(0, first_nz - 1) if first_nz < len(da) else max(0, len(da) - 3)
+    da_trim = da[start_idx:]
+
+    daily_map: dict[str, int] = {x["day"]: int(x["views"]) for x in da_trim}
+    last_ana_day = da[-1]["day"] if da else (now_jst - timedelta(days=3)).strftime("%Y-%m-%d")
+    ana_sum = sum(x["views"] for x in da)
+    base_offset = max(0, live_total - ana_sum) if not da else 0
+
+    # Collect missing recent days after last_ana_day up to today_s
+    dt_cur = datetime.strptime(last_ana_day, "%Y-%m-%d").date() + timedelta(days=1)
+    dt_end = now_jst.date()
+    missing_days: list[str] = []
+    while dt_cur <= dt_end:
+        missing_days.append(dt_cur.strftime("%Y-%m-%d"))
+        dt_cur += timedelta(days=1)
+
+    rem_views = max(0, live_total - ana_sum)
+    if missing_days:
+        # Estimate relative weight per missing day from videos' recorded ts / publish dates
+        weights: dict[str, float] = {d: 1.0 for d in missing_days}
+        for v in ch_info.get("videos") or []:
+            if v["state"] != "public" or v["views"] <= 0:
+                continue
+            pts = sorted(video_ts.get(v["id"]) or [], key=lambda x: x[0])
+            pub_day = (v.get("publish_at_jst") or "")[:10]
+            if len(pts) >= 2:
+                prev_v = 0 if pub_day in weights else pts[0][1]
+                if pub_day in weights:
+                    first_day = datetime.fromtimestamp(pts[0][0] / 1000, tz=JST).strftime("%Y-%m-%d")
+                    if first_day in weights:
+                        weights[first_day] += max(0, pts[0][1])
+                    prev_v = pts[0][1]
+                for p0, p1 in zip(pts, pts[1:]):
+                    d_str = datetime.fromtimestamp(p1[0] / 1000, tz=JST).strftime("%Y-%m-%d")
+                    if d_str in weights:
+                        weights[d_str] += max(0, p1[1] - prev_v)
+                    prev_v = p1[1]
+            elif pub_day in weights:
+                weights[pub_day] += v["views"]
+
+        w_sum = sum(weights.values()) or 1.0
+        allocated = 0
+        for i, d_str in enumerate(missing_days):
+            if i == len(missing_days) - 1:
+                dv = max(0, rem_views - allocated)
+            else:
+                dv = int(round(rem_views * (weights[d_str] / w_sum)))
+                allocated += dv
+            daily_map[d_str] = dv
+    elif today_s in daily_map and rem_views > 0:
+        daily_map[today_s] += rem_views
+
+    all_days = sorted(daily_map.keys())[-35:]
+    # Compute cumulative views prior to all_days[0]
+    prior_sum = live_total - sum(daily_map[d] for d in all_days)
+    cum = max(0, prior_sum)
+    daily_series: list[dict] = []
+    for d_str in all_days:
+        dv = daily_map[d_str]
+        cum += dv
+        daily_series.append({"date": d_str, "daily": dv, "cum": cum})
+
+    # Intraday 72h series: anchor pre-exact history to daily_series EOD totals + all exact 15-min c_pts
+    now_ms = int(now_utc.timestamp() * 1000)
+    win_start_ms = now_ms - 72 * 3600 * 1000
+    exact_pts = sorted([[int(p[0]), int(p[1])] for p in c_pts if p[0] >= win_start_ms], key=lambda x: x[0])
+    first_exact_ms = exact_pts[0][0] if exact_pts else now_ms + 1
+
+    eod_anchors: list[list[int]] = []
+    for item in daily_series[:-1]:
+        # 23:59:59 JST of each completed day
+        dt_eod = datetime.strptime(item["date"], "%Y-%m-%d").replace(
+            hour=23, minute=59, second=59, tzinfo=JST
+        )
+        t_ms = int(dt_eod.timestamp() * 1000)
+        if win_start_ms - 24 * 3600 * 1000 <= t_ms < first_exact_ms - 300_000:
+            eod_anchors.append([t_ms, int(item["cum"])])
+
+    if exact_pts:
+        eod_anchors.append([exact_pts[0][0], exact_pts[0][1]])
+    else:
+        eod_anchors.append([now_ms, live_total])
+
+    eod_anchors.sort(key=lambda x: x[0])
+    recon_pts: list[list[int]] = []
+    for (t0, v0), (t1, v1) in zip(eod_anchors, eod_anchors[1:]):
+        span = max(1, t1 - t0)
+        # Emit 3-hour interpolated points inside [t0, t1)
+        step_ms = 3 * 3600 * 1000
+        cur_t = t0
+        while cur_t < t1 - 600_000:
+            if cur_t >= win_start_ms and cur_t < first_exact_ms - 300_000:
+                frac = (cur_t - t0) / span
+                recon_pts.append([cur_t, int(round(v0 + (v1 - v0) * frac))])
+            cur_t += step_ms
+
+    merged = recon_pts + exact_pts
+    if not merged or merged[-1][0] < now_ms - 60_000:
+        merged.append([now_ms, live_total])
+
+    mono: list[list] = []
+    for t_ms, val in sorted(merged, key=lambda x: x[0]):
+        if mono and val < mono[-1][1]:
+            val = mono[-1][1]
+        if mono and abs(t_ms - mono[-1][0]) < 120_000:
+            mono[-1] = [t_ms, val]
+        else:
+            mono.append([t_ms, val])
+    return daily_series, mono
 
 
 def compute_deltas(videos: list[dict], video_ts: dict[str, list[list]], now_ms: int) -> None:
@@ -429,6 +585,13 @@ def main() -> int:
                 video_ts[v["id"]] = v_pts[-MAX_POINTS_PER_VIDEO:]
 
         compute_deltas(ch_info["videos"], video_ts, now_ms)
+        d_ser, intra_ser = build_growth_series(ch_info, c_pts, video_ts, now_utc)
+        ch_info["daily_series"] = d_ser
+        ch_info["intraday_series"] = intra_ser
+        if ch_info["views_delta_24h"] == 0 and d_ser:
+            ch_info["views_delta_24h"] = int(d_ser[-1]["daily"])
+        # Remove raw 60-day daily_analytics payload bloat once daily_series is built
+        ch_info.pop("daily_analytics", None)
         if slot in retro_notes:
             ch_info["retro_excerpt"] = retro_notes[slot]
         channels.append(ch_info)

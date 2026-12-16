@@ -87,6 +87,34 @@
   .kpi-val { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
   .kpi-sub { font-size: 12px; color: var(--green); font-weight: 700; margin-top: 4px; }
 
+  /* Interactive Total Views Growth Chart */
+  .growth-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 18px;
+  }
+  .growth-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .growth-title { font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .growth-readout { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .growth-big { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
+  .growth-delta { font-size: 13px; font-weight: 800; color: var(--yellow); background: rgba(255,230,0,0.13); padding: 3px 9px; border-radius: 7px; }
+  .growth-date { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .growth-breakdown { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .range-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .r-pill {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .r-pill.active { border-color: var(--yellow); color: var(--yellow); background: rgba(255,230,0,0.08); }
+  .chart-stage { position: relative; width: 100%; height: 220px; user-select: none; touch-action: pan-y; }
+  @media (max-width: 760px) { .chart-stage { height: 190px; } }
+  .chart-legend {
+    display: flex; gap: 16px; justify-content: flex-end; font-size: 11px; color: var(--muted); margin-top: 6px;
+  }
+  .leg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+
   /* Channel Cards / Filter Pills */
   .ch-strip {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 18px;
@@ -220,6 +248,7 @@
 
     <div id="appView" style="display:none;">
       <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="growth-panel" id="growthPanel"></div>
       <div class="ch-strip" id="chStrip"></div>
 
       <div class="tabs" id="viewTabs">
@@ -242,6 +271,8 @@
     activeTab: "live48",
     sortBy: "newest",
     hideOwnerComments: true,
+    chartMode: "daily30",
+    hoverIdx: null,
   };
 
   function b64urlToBytes(s) {
@@ -327,6 +358,233 @@
     `;
   }
 
+  function buildCombinedGrowthPoints(activeChs, mode) {
+    if (!activeChs.length) return [];
+    if (mode === "intra72") {
+      // Collect union of timestamps across selected channels' intraday_series
+      const tsSet = new Set();
+      for (const c of activeChs) {
+        for (const p of (c.intraday_series || [])) tsSet.add(p[0]);
+      }
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      if (!sortedTs.length) return [];
+
+      function interpAt(series, t) {
+        if (!series || !series.length) return 0;
+        if (t <= series[0][0]) return series[0][1];
+        if (t >= series[series.length - 1][0]) return series[series.length - 1][1];
+        for (let i = 0; i < series.length - 1; i++) {
+          const [t0, v0] = series[i], [t1, v1] = series[i + 1];
+          if (t0 <= t && t <= t1) {
+            return t1 === t0 ? v1 : Math.round(v0 + ((v1 - v0) * (t - t0)) / (t1 - t0));
+          }
+        }
+        return series[series.length - 1][1];
+      }
+
+      const pts = [];
+      let prevCum = null;
+      for (const t of sortedTs) {
+        let cum = 0;
+        const perCh = [];
+        for (const c of activeChs) {
+          const v = interpAt(c.intraday_series, t);
+          cum += v;
+          perCh.push({ name: c.name, cum: v });
+        }
+        if (prevCum !== null && cum < prevCum) cum = prevCum;
+        const gain = prevCum === null ? 0 : Math.max(0, cum - prevCum);
+        prevCum = cum;
+        const dt = new Date(t);
+        const label = `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+        pts.push({ label, shortLabel: `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}時`, cum, gain, perCh });
+      }
+      return pts;
+    }
+
+    // Daily cumulative + daily gain mode (daily30 or daily14)
+    const dateSet = new Set();
+    for (const c of activeChs) {
+      for (const row of (c.daily_series || [])) dateSet.add(row.date);
+    }
+    let dates = Array.from(dateSet).sort();
+    if (mode === "daily14") dates = dates.slice(-14);
+    else dates = dates.slice(-30);
+
+    return dates.map(dStr => {
+      let cum = 0, gain = 0;
+      const perCh = [];
+      for (const c of activeChs) {
+        const ser = c.daily_series || [];
+        let found = ser.find(x => x.date === dStr);
+        let chCum = 0, chGain = 0;
+        if (found) {
+          chCum = found.cum;
+          chGain = found.daily;
+        } else if (ser.length && dStr > ser[ser.length - 1].date) {
+          chCum = ser[ser.length - 1].cum;
+        }
+        cum += chCum;
+        gain += chGain;
+        perCh.push({ name: c.name, cum: chCum, gain: chGain });
+      }
+      return {
+        label: dStr,
+        shortLabel: dStr.slice(5).replace("-", "/"),
+        cum,
+        gain,
+        perCh,
+      };
+    });
+  }
+
+  function renderGrowthPanel(activeChs) {
+    const panel = document.getElementById("growthPanel");
+    const pts = buildCombinedGrowthPoints(activeChs, state.chartMode);
+    if (!pts.length) {
+      panel.style.display = "none";
+      return;
+    }
+    panel.style.display = "block";
+
+    const idx = (state.hoverIdx !== null && state.hoverIdx >= 0 && state.hoverIdx < pts.length)
+      ? state.hoverIdx
+      : pts.length - 1;
+    const sel = pts[idx];
+    const startVal = pts[0].cum;
+    const netPeriodGain = Math.max(0, pts[pts.length - 1].cum - startVal);
+
+    // Measure actual pixel width so fonts & circles render 1:1 crisp on both iPhone (350px) and PC (1100px)
+    const W = Math.max(310, Math.round((panel.clientWidth || 920) - 36));
+    const H = window.innerWidth <= 760 ? 190 : 215;
+    const padL = 50, padR = 14, padT = 18, padB = 30;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const cums = pts.map(p => p.cum);
+    const gains = pts.map(p => p.gain);
+    const minCum = state.chartMode === "intra72" ? Math.max(0, Math.min(...cums) - Math.max(50, Math.round((Math.max(...cums) - Math.min(...cums)) * 0.15))) : 0;
+    const maxCum = Math.max(minCum + 10, ...cums);
+    const maxGain = Math.max(10, ...gains);
+
+    const xAt = i => pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+    const yCumAt = v => padT + plotH - ((v - minCum) / Math.max(1, maxCum - minCum)) * plotH;
+    const barMaxH = plotH * 0.36;
+
+    // Horizontal Y grid lines (3 ticks)
+    let gridSvg = "";
+    for (let g = 0; g <= 2; g++) {
+      const val = Math.round(minCum + ((maxCum - minCum) * g) / 2);
+      const gy = yCumAt(val);
+      const txt = val >= 10000 ? `${(val / 10000).toFixed(1)}万` : fmtNum(val);
+      gridSvg += `
+        <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="#222b3d" stroke-width="1" />
+        <text x="${padL - 8}" y="${(gy + 4).toFixed(1)}" fill="#7f8ea8" font-size="11" font-weight="700" text-anchor="end">${txt}</text>
+      `;
+    }
+
+    // Gain bars along bottom
+    const barW = Math.max(4, Math.min(26, (plotW / Math.max(2, pts.length)) * 0.58));
+    let barsSvg = "";
+    pts.forEach((p, i) => {
+      const bh = Math.max(1.5, (p.gain / maxGain) * barMaxH);
+      const bx = xAt(i) - barW / 2;
+      const by = padT + plotH - bh;
+      const op = i === idx ? "0.85" : "0.34";
+      barsSvg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.5" fill="#22b8cf" fill-opacity="${op}" />`;
+    });
+
+    // Cumulative area + polyline
+    const lineCoords = pts.map((p, i) => `${xAt(i).toFixed(1)},${yCumAt(p.cum).toFixed(1)}`).join(" ");
+    const areaCoords = `${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${lineCoords} ${xAt(pts.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+    // X-axis date ticks (~5 labels)
+    let xTicksSvg = "";
+    const step = Math.max(1, Math.ceil((pts.length - 1) / 5));
+    for (let i = 0; i < pts.length; i += step) {
+      xTicksSvg += `<text x="${xAt(i).toFixed(1)}" y="${H - 7}" fill="#7f8ea8" font-size="11" font-weight="700" text-anchor="middle">${esc(pts[i].shortLabel)}</text>`;
+    }
+    if ((pts.length - 1) % step !== 0) {
+      xTicksSvg += `<text x="${xAt(pts.length - 1).toFixed(1)}" y="${H - 7}" fill="#ffe600" font-size="11" font-weight="800" text-anchor="end">${esc(pts[pts.length - 1].shortLabel)}</text>`;
+    }
+
+    const hx = xAt(idx);
+    const hy = yCumAt(sel.cum);
+
+    const breakdownHtml = activeChs.length > 1
+      ? `<div class="growth-breakdown">${sel.perCh.map(c =>
+          `<span>${esc(c.name)}: <strong style="color:var(--text);">${fmtNum(c.cum)}</strong>${c.gain ? ` (+${fmtNum(c.gain)})` : ""}</span>`
+        ).join(" · ")}</div>`
+      : "";
+
+    const gainUnit = state.chartMode === "intra72" ? "前回比" : "この日の増加";
+
+    panel.innerHTML = `
+      <div class="growth-top">
+        <div>
+          <div class="growth-title">📈 総再生数の伸び推移（${activeChs.length > 1 ? "全3チャンネル合計" : esc(activeChs[0].name)} · 期間内 +${fmtNum(netPeriodGain)}回）</div>
+          <div class="growth-readout">
+            <span class="growth-big">${fmtNum(sel.cum)}<span style="font-size:13px;color:var(--muted);margin-left:4px;">回</span></span>
+            <span class="growth-delta">${gainUnit} +${fmtNum(sel.gain)}</span>
+            <span class="growth-date">${esc(sel.label)}</span>
+          </div>
+          ${breakdownHtml}
+        </div>
+        <div class="range-pills" id="chartModePills">
+          <button type="button" class="r-pill ${state.chartMode==='daily30'?'active':''}" data-mode="daily30">全期間（累計＋日別）</button>
+          <button type="button" class="r-pill ${state.chartMode==='daily14'?'active':''}" data-mode="daily14">直近14日</button>
+          <button type="button" class="r-pill ${state.chartMode==='intra72'?'active':''}" data-mode="intra72">直近72h（リアルタイム）</button>
+        </div>
+      </div>
+      <div class="chart-stage" id="chartStage">
+        <svg id="growthSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;overflow:visible;">
+          <defs>
+            <linearGradient id="cumAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffe600" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#ffe600" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridSvg}
+          ${barsSvg}
+          <polygon points="${areaCoords}" fill="url(#cumAreaGrad)" />
+          <polyline fill="none" stroke="#ffe600" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
+          <line x1="${hx.toFixed(1)}" y1="${padT}" x2="${hx.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.35)" stroke-dasharray="4 3" stroke-width="1.5" />
+          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5" fill="#ffe600" stroke="#0b0e14" stroke-width="2.5" />
+          ${xTicksSvg}
+        </svg>
+      </div>
+      <div class="chart-legend">
+        <span><i class="leg-dot" style="background:#ffe600;"></i>累計総再生数（折れ線）</span>
+        <span><i class="leg-dot" style="background:#22b8cf;"></i>${state.chartMode==='intra72' ? '区間ごとの増加数' : '1日あたりの新規再生数'}（棒）</span>
+        <span>※グラフ上をなぞると各時点の内訳を表示</span>
+      </div>
+    `;
+
+    panel.querySelectorAll("#chartModePills .r-pill").forEach(btn => {
+      btn.onclick = () => {
+        state.chartMode = btn.dataset.mode;
+        state.hoverIdx = null;
+        renderGrowthPanel(activeChs);
+      };
+    });
+
+    const stage = document.getElementById("chartStage");
+    function pickFromClientX(clientX) {
+      const rect = stage.getBoundingClientRect();
+      const relX = ((clientX - rect.left) / Math.max(1, rect.width)) * W;
+      const ratio = Math.max(0, Math.min(1, (relX - padL) / Math.max(1, plotW)));
+      const newIdx = Math.round(ratio * (pts.length - 1));
+      if (newIdx !== state.hoverIdx) {
+        state.hoverIdx = newIdx;
+        renderGrowthPanel(activeChs);
+      }
+    }
+    stage.onmousemove = e => pickFromClientX(e.clientX);
+    stage.onmouseleave = () => { if (state.hoverIdx !== null) { state.hoverIdx = null; renderGrowthPanel(activeChs); } };
+    stage.ontouchstart = e => { if (e.touches[0]) pickFromClientX(e.touches[0].clientX); };
+    stage.ontouchmove = e => { if (e.touches[0]) pickFromClientX(e.touches[0].clientX); };
+  }
+
   function renderAll() {
     const d = state.data;
     if (!d) return;
@@ -360,7 +618,7 @@
       <div class="kpi-card">
         <div class="kpi-label">総再生数（選択対象）</div>
         <div class="kpi-val">${fmtNum(totalViews)}</div>
-        <div class="kpi-sub">${delta24 > 0 ? `+${fmtNum(delta24)} (直近24h)` : "リアルタイム集計中"}</div>
+        <div class="kpi-sub">${delta24 > 0 ? `+${fmtNum(delta24)} (直近24h)` : "下の推移グラフで日次・直近の伸びを表示中"}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">昨日・今日の公開動画（48h）</div>
@@ -378,6 +636,8 @@
         <div class="kpi-sub" style="color:${schedCount > 0 ? 'var(--green)' : 'var(--amber)'};">${schedCount > 0 ? "待機枠セット済" : "新規予約なし"}</div>
       </div>
     `;
+
+    renderGrowthPanel(activeChs);
 
     // Channel selector strip
     const allActive = state.selectedChannel === "all" ? "active" : "";
@@ -413,7 +673,7 @@
     const chStripEl = document.getElementById("chStrip");
     chStripEl.innerHTML = stripHtml;
     chStripEl.querySelectorAll(".ch-card").forEach(el => {
-      el.onclick = () => { state.selectedChannel = el.dataset.slot; renderAll(); };
+      el.onclick = () => { state.selectedChannel = el.dataset.slot; state.hoverIdx = null; renderAll(); };
     });
 
     // Tab buttons

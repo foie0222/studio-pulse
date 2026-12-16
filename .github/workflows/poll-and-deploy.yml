@@ -7,6 +7,8 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'public/data.enc'
 
 concurrency:
   group: studio-pulse-deploy
@@ -19,7 +21,6 @@ permissions:
 
 jobs:
   collect-and-deploy:
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -55,7 +56,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data.enc
           if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh encrypted snapshot [skip ci]"
+            git commit -m "chore: refresh encrypted snapshot"
             git pull --rebase origin main
             git push origin main
           fi
