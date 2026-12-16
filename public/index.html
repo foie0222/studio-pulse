@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<title>Studio Pulse</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131822;
+    --panel-2: #1a2130;
+    --border: #263044;
+    --text: #f3f6fb;
+    --muted: #93a1b8;
+    --yellow: #ffe600;
+    --cyan: #22b8cf;
+    --green: #2ecc71;
+    --red: #ff4d5a;
+    --amber: #ffb020;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: calc(36px + env(safe-area-inset-bottom));
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
+
+  /* Header */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px;
+    background: rgba(19, 24, 34, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: 0.02em; }
+  .dot-live {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+  .meta-right { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: 0.15s ease;
+  }
+  .btn:hover { border-color: var(--yellow); color: var(--yellow); }
+  .btn:active { transform: scale(0.97); }
+
+  /* Unlock screen */
+  .unlock-box {
+    max-width: 420px; margin: 90px auto; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 18px; padding: 28px 24px; text-align: center;
+  }
+  .unlock-box h2 { margin: 0 0 8px; font-size: 19px; }
+  .unlock-box p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .unlock-input {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 14px; margin-bottom: 12px;
+  }
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: var(--yellow); color: #0a0c10; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+
+  /* Summary KPI grid */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;
+  }
+  @media (max-width: 760px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  }
+  .kpi-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .kpi-val { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--green); font-weight: 700; margin-top: 4px; }
+
+  /* Channel Cards / Filter Pills */
+  .ch-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 18px;
+  }
+  .ch-card {
+    background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; cursor: pointer; transition: 0.15s ease;
+  }
+  .ch-card.active { border-color: var(--yellow); background: rgba(255, 230, 0, 0.06); }
+  .ch-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ch-avatar {
+    width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+    background: var(--panel-2); border: 1.5px solid var(--border); flex-shrink: 0;
+  }
+  .ch-name { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ch-right { text-align: right; flex-shrink: 0; }
+  .ch-subs { font-size: 15px; font-weight: 900; color: var(--yellow); }
+  .ch-views { font-size: 11px; color: var(--muted); }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 15px; border-radius: 999px; font-size: 13px; font-weight: 800;
+    white-space: nowrap; cursor: pointer;
+  }
+  .tab.active { background: var(--yellow); color: #0a0c10; border-color: var(--yellow); }
+
+  /* Video Cards (48h Live Feed) */
+  .v-list { display: flex; flex-direction: column; gap: 12px; }
+  .v-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; display: grid; grid-template-columns: 168px 1fr auto; gap: 14px; align-items: center;
+  }
+  @media (max-width: 760px) {
+    .v-card { grid-template-columns: 112px 1fr; gap: 12px; padding: 12px; }
+    .v-spark-col { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 10px; }
+  }
+  .thumb-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px;
+    overflow: hidden; background: #000; border: 1px solid var(--border);
+  }
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge-type {
+    position: absolute; top: 6px; left: 6px; padding: 2px 7px; border-radius: 6px;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.03em;
+  }
+  .badge-short { background: rgba(255, 77, 90, 0.92); color: #fff; }
+  .badge-long { background: rgba(34, 184, 207, 0.92); color: #061018; }
+  .badge-dur {
+    position: absolute; bottom: 6px; right: 6px; padding: 2px 6px; border-radius: 5px;
+    background: rgba(0, 0, 0, 0.82); color: #fff; font-size: 11px; font-weight: 700;
+  }
+
+  .v-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 12px; }
+  .ch-pill {
+    background: var(--panel-2); border: 1px solid var(--border); padding: 2px 8px;
+    border-radius: 6px; font-weight: 700; color: var(--text);
+  }
+  .time-ago { color: var(--muted); font-weight: 600; }
+  .v-title {
+    font-size: 15px; font-weight: 800; line-height: 1.4; margin-bottom: 8px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .metrics-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .big-views { font-size: 24px; font-weight: 900; color: #fff; }
+  .big-views span { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 3px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 800;
+  }
+  .pill-hot { background: rgba(255, 230, 0, 0.16); color: var(--yellow); }
+  .pill-up { background: rgba(46, 204, 113, 0.16); color: var(--green); }
+  .pill-neutral { background: var(--panel-2); color: var(--muted); }
+  .pill-sched { background: rgba(34, 184, 207, 0.18); color: var(--cyan); }
+
+  .sub-metrics { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .actions-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .link-chip {
+    font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 7px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .link-chip:hover { color: var(--text); border-color: var(--muted); }
+
+  .v-spark-col { text-align: right; min-width: 150px; }
+  .spark-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+
+  /* Comments & Retro */
+  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .section-grid { grid-template-columns: 1fr; } }
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .box h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .c-item { border-bottom: 1px solid var(--border); padding: 10px 0; }
+  .c-item:last-child { border-bottom: none; }
+  .c-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .c-text { font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .retro-pre {
+    font-size: 12.5px; line-height: 1.6; color: #d5deec; white-space: pre-wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; max-height: 360px; overflow-y: auto; margin-top: 8px;
+  }
+  .empty { padding: 32px; text-align: center; color: var(--muted); font-size: 14px; background: var(--panel); border-radius: 16px; border: 1px dashed var(--border); }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot-live" id="liveDot"></span>
+      <span>Studio Pulse</span>
+    </div>
+    <div class="meta-right">
+      <span id="updatedText">読込中...</span>
+      <button class="btn" id="refreshBtn" type="button">🔄 最新読込</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="unlockView" class="unlock-box" style="display:none;">
+      <h2>🔒 ダッシュボードのロック解除</h2>
+      <p>初回のみアクセスキーを入力してください（この端末のブラウザに安全に保存され、次回からは自動で開きます）。</p>
+      <input id="keyInput" type="password" class="unlock-input" placeholder="アクセスキーを貼り付け" autocomplete="off">
+      <button id="unlockBtn" class="btn-primary" type="button">ロック解除</button>
+      <p id="unlockErr" style="color:var(--red); margin-top:10px; display:none;"></p>
+    </div>
+
+    <div id="appView" style="display:none;">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="ch-strip" id="chStrip"></div>
+
+      <div class="tabs" id="viewTabs">
+        <button class="tab active" data-tab="live48">🔥 昨日・今日の動画（直近48h）</button>
+        <button class="tab" data-tab="scheduled">📅 公開予約キュー</button>
+        <button class="tab" data-tab="ranking">🏆 全動画ランキング</button>
+        <button class="tab" data-tab="feedback">💬 視聴者コメント & AI振り返り</button>
+      </div>
+
+      <div id="tabContent"></div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const LS_KEY = "studio_pulse_key_v1";
+  let state = {
+    data: null,
+    selectedChannel: "all",
+    activeTab: "live48",
+    sortBy: "newest",
+    hideOwnerComments: true,
+  };
+
+  function b64urlToBytes(s) {
+    s = s.trim().replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decryptBlob(buf, keyStr) {
+    const keyBytes = b64urlToBytes(keyStr);
+    if (keyBytes.length !== 32) throw new Error("Invalid key length");
+    const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["decrypt"]);
+    const u8 = new Uint8Array(buf);
+    const iv = u8.slice(0, 12);
+    const ct = u8.slice(12);
+    const gzBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ct);
+    const ds = new DecompressionStream("gzip");
+    const decompressed = await new Response(new Blob([gzBuf]).stream().pipeThrough(ds)).text();
+    return JSON.parse(decompressed);
+  }
+
+  function readKeyFromHashOrStorage() {
+    const hash = location.hash || "";
+    const m = hash.match(/[#&]k=([A-Za-z0-9_-]{32,})/);
+    if (m) {
+      localStorage.setItem(LS_KEY, m[1]);
+      history.replaceState(null, "", location.pathname + location.search);
+      return m[1];
+    }
+    return localStorage.getItem(LS_KEY) || "";
+  }
+
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString("ja-JP");
+  }
+
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function fmtHoursLive(h) {
+    if (h < 0) {
+      const rem = Math.abs(h);
+      return rem < 1 ? `あと${Math.round(rem * 60)}分` : `あと${rem.toFixed(1)}時間`;
+    }
+    if (h < 1) return `公開 ${Math.max(1, Math.round(h * 60))}分`;
+    if (h < 48) return `公開 ${h.toFixed(1)}時間`;
+    return `公開 ${(h / 24).toFixed(1)}日`;
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  function renderSparkline(pts) {
+    if (!pts || pts.length < 2) {
+      return `<div style="font-size:11px;color:var(--muted);">推移データ蓄積中</div>`;
+    }
+    const w = 136, h = 38, pad = 4;
+    const xs = pts.map(p => p[0]);
+    const ys = pts.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanX = Math.max(1, maxX - minX);
+    const spanY = Math.max(1, maxY - minY);
+    const coords = pts.map(p => {
+      const x = pad + ((p[0] - minX) / spanX) * (w - pad * 2);
+      const y = h - pad - ((p[1] - minY) / spanY) * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    const gain = ys[ys.length - 1] - ys[0];
+    return `
+      <div class="spark-label">記録区間 +${fmtNum(Math.max(0, gain))}再生</div>
+      <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+        <polyline fill="none" stroke="#ffe600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+      </svg>
+    `;
+  }
+
+  function renderAll() {
+    const d = state.data;
+    if (!d) return;
+
+    const minsAgo = Math.max(0, Math.round((Date.now() - d.updated_ms) / 60000));
+    document.getElementById("updatedText").textContent =
+      `最終集計: ${minsAgo === 0 ? "たった今" : minsAgo + "分前"} (${d.updated_at_jst.slice(5, 16)}) · ${d.poll_interval_min}分自動更新`;
+
+    const chs = d.channels || [];
+    const activeChs = state.selectedChannel === "all" ? chs : chs.filter(c => c.slot === state.selectedChannel);
+
+    let totalViews = 0, totalSubs = 0, delta24 = 0, live48Views = 0, live48Count = 0, schedCount = 0;
+    const allVideos = [];
+    for (const c of activeChs) {
+      totalViews += c.total_views || 0;
+      totalSubs += c.subscribers || 0;
+      delta24 += c.views_delta_24h || 0;
+      for (const v of (c.videos || [])) {
+        const item = { ...v, ch_name: c.name, ch_id: c.channel_id, ch_slot: c.slot, ch_handle: c.handle };
+        allVideos.push(item);
+        if (v.state === "public" && v.hours_live <= 48) {
+          live48Count++;
+          live48Views += v.views || 0;
+        } else if (v.state === "scheduled") {
+          schedCount++;
+        }
+      }
+    }
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">総再生数（選択対象）</div>
+        <div class="kpi-val">${fmtNum(totalViews)}</div>
+        <div class="kpi-sub">${delta24 > 0 ? `+${fmtNum(delta24)} (直近24h)` : "リアルタイム集計中"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">昨日・今日の公開動画（48h）</div>
+        <div class="kpi-val">${fmtNum(live48Views)}<span style="font-size:13px;color:var(--muted);margin-left:4px;">再生</span></div>
+        <div class="kpi-sub" style="color:var(--yellow);">計 ${live48Count} 本が稼働中</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">合計チャンネル登録者</div>
+        <div class="kpi-val">${fmtNum(totalSubs)}<span style="font-size:13px;color:var(--muted);margin-left:4px;">人</span></div>
+        <div class="kpi-sub" style="color:var(--cyan);">${activeChs.length} チャンネル合計</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">公開予約キュー</div>
+        <div class="kpi-val">${schedCount}<span style="font-size:13px;color:var(--muted);margin-left:4px;">本</span></div>
+        <div class="kpi-sub" style="color:${schedCount > 0 ? 'var(--green)' : 'var(--amber)'};">${schedCount > 0 ? "待機枠セット済" : "新規予約なし"}</div>
+      </div>
+    `;
+
+    // Channel selector strip
+    const allActive = state.selectedChannel === "all" ? "active" : "";
+    let stripHtml = `
+      <div class="ch-card ${allActive}" data-slot="all">
+        <div class="ch-left">
+          <div class="ch-avatar" style="display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--yellow);">ALL</div>
+          <div>
+            <div class="ch-name">全3チャンネル横断表示</div>
+            <div class="ch-meta">全動画・予約・コメントを一括監視</div>
+          </div>
+        </div>
+      </div>
+    `;
+    for (const c of chs) {
+      const act = state.selectedChannel === c.slot ? "active" : "";
+      stripHtml += `
+        <div class="ch-card ${act}" data-slot="${esc(c.slot)}">
+          <div class="ch-left">
+            ${c.avatar ? `<img class="ch-avatar" src="${esc(c.avatar)}" alt="">` : `<div class="ch-avatar"></div>`}
+            <div style="min-width:0;">
+              <div class="ch-name">${esc(c.name)}</div>
+              <div class="ch-meta">${esc(c.handle)} · ${fmtNum(c.video_count)}本</div>
+            </div>
+          </div>
+          <div class="ch-right">
+            <div class="ch-subs">${fmtNum(c.subscribers)}人</div>
+            <div class="ch-views">${fmtNum(c.total_views)}回</div>
+          </div>
+        </div>
+      `;
+    }
+    const chStripEl = document.getElementById("chStrip");
+    chStripEl.innerHTML = stripHtml;
+    chStripEl.querySelectorAll(".ch-card").forEach(el => {
+      el.onclick = () => { state.selectedChannel = el.dataset.slot; renderAll(); };
+    });
+
+    // Tab buttons
+    document.querySelectorAll("#viewTabs .tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+      btn.onclick = () => { state.activeTab = btn.dataset.tab; renderAll(); };
+    });
+
+    const container = document.getElementById("tabContent");
+
+    if (state.activeTab === "live48") {
+      const list = allVideos
+        .filter(v => v.state === "public" && v.hours_live <= 54)
+        .sort((a, b) => (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
+      if (!list.length) {
+        container.innerHTML = `<div class="empty">直近48時間以内に公開された動画はありません。</div>`;
+        return;
+      }
+      container.innerHTML = `<div class="v-list">${list.map(renderVideoCard).join("")}</div>`;
+    } else if (state.activeTab === "scheduled") {
+      const list = allVideos
+        .filter(v => v.state === "scheduled")
+        .sort((a, b) => (a.publish_at_utc || "").localeCompare(b.publish_at_utc || ""));
+      if (!list.length) {
+        container.innerHTML = `<div class="empty">現在予約待機中の動画はありません（次の自動制作ルーティン起動待ち）。</div>`;
+        return;
+      }
+      container.innerHTML = `<div class="v-list">${list.map(renderVideoCard).join("")}</div>`;
+    } else if (state.activeTab === "ranking") {
+      const list = allVideos
+        .filter(v => v.state === "public")
+        .sort((a, b) => state.sortBy === "velocity" ? (b.views_per_hour - a.views_per_hour) : state.sortBy === "views" ? (b.views - a.views) : (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
+      const sortBar = `
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn" data-sort="newest" style="${state.sortBy==='newest'?'border-color:var(--yellow);color:var(--yellow);':''}">公開順</button>
+          <button class="btn" data-sort="views" style="${state.sortBy==='views'?'border-color:var(--yellow);color:var(--yellow);':''}">再生数順</button>
+          <button class="btn" data-sort="velocity" style="${state.sortBy==='velocity'?'border-color:var(--yellow);color:var(--yellow);':''}">初速（再生/時）順</button>
+        </div>
+      `;
+      container.innerHTML = sortBar + `<div class="v-list">${list.map(renderVideoCard).join("")}</div>`;
+      container.querySelectorAll("[data-sort]").forEach(b => {
+        b.onclick = () => { state.sortBy = b.dataset.sort; renderAll(); };
+      });
+    } else if (state.activeTab === "feedback") {
+      const comments = [];
+      for (const c of activeChs) {
+        for (const cm of (c.recent_comments || [])) {
+          if (state.hideOwnerComments && cm.is_owner) continue;
+          comments.push({ ...cm, ch_name: c.name });
+        }
+      }
+      comments.sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
+
+      const cmHtml = comments.length
+        ? comments.slice(0, 20).map(cm => `
+            <div class="c-item">
+              <div class="c-head">
+                <span><strong style="color:var(--yellow);">${esc(cm.ch_name)}</strong> · ${esc(cm.author)} ${cm.is_owner ? "(公式固定)" : ""}</span>
+                <span>${esc((cm.published_at || "").slice(0, 16).replace("T", " "))} · 👍${cm.likes}</span>
+              </div>
+              <div class="c-text">${esc(cm.text)}</div>
+              <div style="margin-top:4px;"><a class="link-chip" href="https://youtu.be/${esc(cm.video_id)}" target="_blank" rel="noopener">対象動画を開く ↗</a></div>
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted);font-size:13px;padding:16px 0;">表示対象の視聴者コメントはまだありません。</div>`;
+
+      const retroHtml = activeChs.map(c => `
+        <div style="margin-bottom:14px;">
+          <div style="font-weight:800;font-size:13px;color:var(--yellow);">${esc(c.name)} — 最新AI振り返り（docs/retro.md 抜粋）</div>
+          <div class="retro-pre">${esc(c.retro_excerpt || "振り返りメモ未取得")}</div>
+        </div>
+      `).join("");
+
+      container.innerHTML = `
+        <div class="section-grid">
+          <div class="box">
+            <h3>
+              <span>💬 最新コメント一覧</span>
+              <button class="btn" id="toggleOwnerBtn" type="button">${state.hideOwnerComments ? "公式コメントも表示" : "視聴者のみに絞る"}</button>
+            </h3>
+            ${cmHtml}
+          </div>
+          <div class="box">
+            <h3><span>🧠 Antigravity 振り返り・次回制作方針</span></h3>
+            ${retroHtml}
+          </div>
+        </div>
+      `;
+      const tBtn = document.getElementById("toggleOwnerBtn");
+      if (tBtn) tBtn.onclick = () => { state.hideOwnerComments = !state.hideOwnerComments; renderAll(); };
+    }
+  }
+
+  function renderVideoCard(v) {
+    const watchUrl = v.is_short ? `https://www.youtube.com/shorts/${v.id}` : `https://youtu.be/${v.id}`;
+    const studioUrl = `https://studio.youtube.com/video/${v.id}/analytics/tab-overview/period-default`;
+    const ana = v.analytics || {};
+
+    let statusPills = "";
+    if (v.state === "scheduled") {
+      statusPills = `<span class="pill pill-sched">📅 予約 ${esc(v.publish_at_jst)} (${fmtHoursLive(v.hours_live)})</span>`;
+    } else {
+      statusPills += `<span class="pill pill-hot">⚡ ${v.views_per_hour} 再生/h</span>`;
+      if (v.delta_1h !== null && v.delta_1h > 0) {
+        statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_1h)} / 1h</span>`;
+      } else if (v.delta_6h !== null && v.delta_6h > 0) {
+        statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_6h)} / 6h</span>`;
+      }
+      if (v.channel_median_views > 20 && v.hours_live >= 4) {
+        const ratio = v.views / v.channel_median_views;
+        if (ratio >= 1.15) {
+          statusPills += `<span class="pill pill-up">🔥 中央値の ${ratio.toFixed(1)}倍</span>`;
+        }
+      }
+    }
+
+    const anaItems = [];
+    anaItems.push(`👍 ${fmtNum(v.likes)}`);
+    anaItems.push(`💬 ${fmtNum(v.comments)}`);
+    if (ana.avg_pct) anaItems.push(`維持率 ${ana.avg_pct}%`);
+    if (ana.avg_dur_sec) anaItems.push(`平均視聴 ${fmtDur(ana.avg_dur_sec)}`);
+    if (ana.engaged_views) anaItems.push(`エンゲージ ${fmtNum(ana.engaged_views)}`);
+    if (ana.subs_gained) anaItems.push(`登録 +${ana.subs_gained}`);
+
+    return `
+      <div class="v-card">
+        <a href="${esc(watchUrl)}" target="_blank" rel="noopener" class="thumb-wrap">
+          <img src="${esc(v.thumb)}" alt="" loading="lazy">
+          <span class="badge-type ${v.is_short ? 'badge-short' : 'badge-long'}">${v.is_short ? 'SHORT' : '本編'}</span>
+          <span class="badge-dur">${fmtDur(v.duration_sec)}</span>
+        </a>
+        <div style="min-width:0;">
+          <div class="v-head">
+            <span class="ch-pill">${esc(v.ch_name)}</span>
+            <span class="time-ago">${esc(v.publish_at_jst)} · ${fmtHoursLive(v.hours_live)}</span>
+          </div>
+          <a href="${esc(watchUrl)}" target="_blank" rel="noopener" class="v-title">${esc(v.title)}</a>
+          <div class="metrics-row">
+            ${v.state === "scheduled" ? "" : `<div class="big-views">${fmtNum(v.views)}<span>再生</span></div>`}
+            ${statusPills}
+          </div>
+          <div class="sub-metrics">${anaItems.map(x => `<span>${esc(x)}</span>`).join("")}</div>
+          <div class="actions-row">
+            <a class="link-chip" href="${esc(watchUrl)}" target="_blank" rel="noopener">▶ YouTube再生</a>
+            <a class="link-chip" href="${esc(studioUrl)}" target="_blank" rel="noopener">📊 Studio分析</a>
+          </div>
+        </div>
+        <div class="v-spark-col">
+          ${v.state === "scheduled" ? `<div class="spark-label">公開待機中</div>` : renderSparkline(v.sparkline)}
+        </div>
+      </div>
+    `;
+  }
+
+  async function loadAndRender(showSpinner = false) {
+    const key = readKeyFromHashOrStorage();
+    const unlockView = document.getElementById("unlockView");
+    const appView = document.getElementById("appView");
+    if (!key) {
+      unlockView.style.display = "block";
+      appView.style.display = "none";
+      document.getElementById("updatedText").textContent = "ロック中";
+      return;
+    }
+    if (showSpinner) document.getElementById("updatedText").textContent = "最新データ取得中...";
+    try {
+      const res = await fetch(`data.enc?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      state.data = await decryptBlob(buf, key);
+      unlockView.style.display = "none";
+      appView.style.display = "block";
+      renderAll();
+    } catch (err) {
+      unlockView.style.display = "block";
+      appView.style.display = "none";
+      const errEl = document.getElementById("unlockErr");
+      errEl.style.display = "block";
+      errEl.textContent = "復号できませんでした。アクセスキーを確認してください。";
+      document.getElementById("updatedText").textContent = "キー確認が必要";
+    }
+  }
+
+  document.getElementById("unlockBtn").onclick = () => {
+    const val = document.getElementById("keyInput").value.trim();
+    if (val) {
+      localStorage.setItem(LS_KEY, val);
+      loadAndRender(true);
+    }
+  };
+  document.getElementById("refreshBtn").onclick = () => loadAndRender(true);
+
+  loadAndRender(true);
+  setInterval(() => { if (localStorage.getItem(LS_KEY)) loadAndRender(false); }, 60000);
+})();
+</script>
+</body>
+</html>
