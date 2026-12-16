@@ -2,20 +2,19 @@ name: Poll Metrics & Deploy Encrypted Dashboard
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # Off-peak minutes avoid GitHub Actions :00/:15/:30/:45 cron queue drops
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches:
       - main
-    paths-ignore:
-      - 'public/data.enc'
 
 concurrency:
   group: studio-pulse-deploy
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -49,17 +48,6 @@ jobs:
           GH_RETRO_TOKEN: ${{ secrets.GH_RETRO_TOKEN }}
           GH_RETRO_REPOS: ${{ secrets.GH_RETRO_REPOS }}
         run: python collector/collect.py
-
-      - name: Persist encrypted time-series blob
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data.enc
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh encrypted snapshot"
-            git pull --rebase origin main
-            git push origin main
-          fi
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

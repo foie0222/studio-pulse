@@ -32,6 +32,7 @@ if os.path.isfile(_SYSTEM_CA):
 
 ROOT = Path(__file__).resolve().parent.parent
 ENC_PATH = ROOT / "public" / "data.enc"
+LIVE_DATA_URL = os.environ.get("LIVE_DATA_URL", "https://foie0222.github.io/studio-pulse/data.enc").strip()
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 JST = timezone(timedelta(hours=9))
 ISO_DUR_RE = re.compile(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$")
@@ -545,11 +546,25 @@ def main() -> int:
     now_ms = int(now_utc.timestamp() * 1000)
 
     prev_data: dict = {}
-    if ENC_PATH.exists():
+    # 1. Fetch latest deployed encrypted state from live Pages URL first (avoids bot commits on main!)
+    if LIVE_DATA_URL:
+        try:
+            req = urllib.request.Request(
+                f"{LIVE_DATA_URL}?t={now_ms}",
+                headers={"User-Agent": "studio-pulse-collector", "Cache-Control": "no-cache"},
+            )
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                if resp.status == 200:
+                    prev_data = decrypt_payload(resp.read(), key_b64)
+        except Exception as e:
+            print(f"Info: live data.enc fetch fallback ({type(e).__name__}).", file=sys.stderr)
+
+    # 2. Fallback / merge with local public/data.enc if newer or live fetch unavailable
+    if not prev_data and ENC_PATH.exists():
         try:
             prev_data = decrypt_payload(ENC_PATH.read_bytes(), key_b64)
         except Exception as e:
-            print(f"Warning: could not decrypt previous data.enc ({type(e).__name__}); starting fresh.", file=sys.stderr)
+            print(f"Warning: could not decrypt local data.enc ({type(e).__name__}); starting fresh.", file=sys.stderr)
 
     video_ts: dict[str, list[list]] = prev_data.get("video_ts") or {}
     ch_ts: dict[str, list[list]] = prev_data.get("channel_ts") or {}
