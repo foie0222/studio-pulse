@@ -514,14 +514,23 @@ def compute_deltas(videos: list[dict], video_ts: dict[str, list[list]], now_ms: 
 
         def delta_since(hours: float) -> int | None:
             target = now_ms - int(hours * 3600 * 1000)
-            # Find point closest to target (at least 40% of window elapsed)
-            candidates = [p for p in pts if p[0] <= target + int(hours * 0.25 * 3600 * 1000)]
-            if not candidates:
+            if not pts:
                 if v["state"] == "public" and 0 < v["hours_live"] <= hours:
                     return cur
                 return None
-            ref = candidates[-1]
-            return max(0, cur - ref[1])
+            if target <= pts[0][0]:
+                # If video was published within the window, entire view count was gained in window
+                if v["state"] == "public" and 0 < v["hours_live"] <= hours * 1.05:
+                    return cur
+                # Otherwise use earliest point if it covers at least 75% of the requested window
+                if pts[0][0] <= now_ms - int(hours * 0.75 * 3600 * 1000):
+                    return max(0, cur - pts[0][1])
+                return None
+            for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+                if t0 <= target <= t1:
+                    ref_v = v1 if t1 == t0 else int(round(v0 + ((v1 - v0) * (target - t0)) / (t1 - t0)))
+                    return max(0, cur - ref_v)
+            return max(0, cur - pts[-1][1])
 
         d1h = delta_since(1.0)
         d6h = delta_since(6.0)
@@ -584,13 +593,6 @@ def main() -> int:
         c_pts.append([now_ms, ch_info["total_views"], ch_info["subscribers"]])
         ch_ts[slot] = c_pts[-MAX_POINTS_PER_VIDEO:]
 
-        # Channel 24h delta
-        ch_d24 = 0
-        older = [p for p in c_pts if p[0] <= now_ms - 18 * 3600 * 1000]
-        if older:
-            ch_d24 = max(0, ch_info["total_views"] - older[-1][1])
-        ch_info["views_delta_24h"] = ch_d24
-
         # Update per-video time-series
         for v in ch_info["videos"]:
             if v["state"] == "public":
@@ -603,8 +605,22 @@ def main() -> int:
         d_ser, intra_ser = build_growth_series(ch_info, c_pts, video_ts, now_utc)
         ch_info["daily_series"] = d_ser
         ch_info["intraday_series"] = intra_ser
-        if ch_info["views_delta_24h"] == 0 and d_ser:
-            ch_info["views_delta_24h"] = int(d_ser[-1]["daily"])
+
+        # Exact 24h channel delta interpolated at (now_ms - 24h) from intraday_series
+        target_24 = now_ms - 24 * 3600 * 1000
+        ch_d24 = 0
+        if intra_ser:
+            if target_24 <= intra_ser[0][0]:
+                ch_d24 = max(0, ch_info["total_views"] - intra_ser[0][1])
+            else:
+                for (t0, v0), (t1, v1) in zip(intra_ser, intra_ser[1:]):
+                    if t0 <= target_24 <= t1:
+                        ref_v = v1 if t1 == t0 else int(round(v0 + ((v1 - v0) * (target_24 - t0)) / (t1 - t0)))
+                        ch_d24 = max(0, ch_info["total_views"] - ref_v)
+                        break
+        if ch_d24 == 0 and d_ser:
+            ch_d24 = int(d_ser[-1]["daily"])
+        ch_info["views_delta_24h"] = ch_d24
         # Remove raw 60-day daily_analytics payload bloat once daily_series is built
         ch_info.pop("daily_analytics", None)
         if slot in retro_notes:

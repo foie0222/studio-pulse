@@ -254,6 +254,7 @@
       <div class="ch-strip" id="chStrip"></div>
 
       <div class="tabs" id="viewTabs">
+        <button class="tab" data-tab="live24">⚡ 直近24h</button>
         <button class="tab active" data-tab="live48">🔥 昨日・今日の動画（直近48h）</button>
         <button class="tab" data-tab="scheduled">📅 公開予約キュー</button>
         <button class="tab" data-tab="ranking">🏆 全動画ランキング</button>
@@ -362,13 +363,21 @@
 
   function buildCombinedGrowthPoints(activeChs, mode) {
     if (!activeChs.length) return [];
-    if (mode === "intra72") {
+    if (mode === "intra72" || mode === "intra24") {
+      const winHours = mode === "intra24" ? 24 : 72;
       // Collect union of timestamps across selected channels' intraday_series
       const tsSet = new Set();
+      let maxTs = 0;
       for (const c of activeChs) {
-        for (const p of (c.intraday_series || [])) tsSet.add(p[0]);
+        for (const p of (c.intraday_series || [])) {
+          tsSet.add(p[0]);
+          if (p[0] > maxTs) maxTs = p[0];
+        }
       }
-      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      if (!maxTs) return [];
+      const cutoffTs = maxTs - winHours * 3600 * 1000;
+      if (mode === "intra24") tsSet.add(cutoffTs);
+      const sortedTs = Array.from(tsSet).filter(t => t >= cutoffTs).sort((a, b) => a - b);
       if (!sortedTs.length) return [];
 
       function interpAt(series, t) {
@@ -386,20 +395,27 @@
 
       const pts = [];
       let prevCum = null;
+      const prevPerCh = new Map();
       for (const t of sortedTs) {
         let cum = 0;
         const perCh = [];
         for (const c of activeChs) {
           const v = interpAt(c.intraday_series, t);
+          const pv = prevPerCh.has(c.slot) ? prevPerCh.get(c.slot) : v;
+          const chGain = Math.max(0, v - pv);
+          prevPerCh.set(c.slot, Math.max(pv, v));
           cum += v;
-          perCh.push({ name: c.name, cum: v });
+          perCh.push({ name: c.name, cum: v, gain: chGain });
         }
         if (prevCum !== null && cum < prevCum) cum = prevCum;
         const gain = prevCum === null ? 0 : Math.max(0, cum - prevCum);
         prevCum = cum;
         const dt = new Date(t);
-        const label = `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
-        pts.push({ label, shortLabel: `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}時`, cum, gain, perCh });
+        const hh = String(dt.getHours()).padStart(2, "0");
+        const mm = String(dt.getMinutes()).padStart(2, "0");
+        const label = `${dt.getMonth() + 1}/${dt.getDate()} ${hh}:${mm}`;
+        const shortLabel = mode === "intra24" ? `${hh}:${mm}` : `${dt.getMonth() + 1}/${dt.getDate()} ${hh}時`;
+        pts.push({ label, shortLabel, cum, gain, perCh });
       }
       return pts;
     }
@@ -465,7 +481,8 @@
 
     const cums = pts.map(p => p.cum);
     const gains = pts.map(p => p.gain);
-    const minCum = state.chartMode === "intra72" ? Math.max(0, Math.min(...cums) - Math.max(50, Math.round((Math.max(...cums) - Math.min(...cums)) * 0.15))) : 0;
+    const isIntra = (state.chartMode === "intra72" || state.chartMode === "intra24");
+    const minCum = isIntra ? Math.max(0, Math.min(...cums) - Math.max(30, Math.round((Math.max(...cums) - Math.min(...cums)) * 0.15))) : 0;
     const maxCum = Math.max(minCum + 10, ...cums);
     const maxGain = Math.max(10, ...gains);
 
@@ -519,7 +536,7 @@
         ).join(" · ")}</div>`
       : "";
 
-    const gainUnit = state.chartMode === "intra72" ? "前回比" : "この日の増加";
+    const gainUnit = isIntra ? "前回比" : "この日の増加";
 
     panel.innerHTML = `
       <div class="growth-top">
@@ -535,7 +552,8 @@
         <div class="range-pills" id="chartModePills">
           <button type="button" class="r-pill ${state.chartMode==='daily30'?'active':''}" data-mode="daily30">全期間（累計＋日別）</button>
           <button type="button" class="r-pill ${state.chartMode==='daily14'?'active':''}" data-mode="daily14">直近14日</button>
-          <button type="button" class="r-pill ${state.chartMode==='intra72'?'active':''}" data-mode="intra72">直近72h（リアルタイム）</button>
+          <button type="button" class="r-pill ${state.chartMode==='intra72'?'active':''}" data-mode="intra72">直近72h</button>
+          <button type="button" class="r-pill ${state.chartMode==='intra24'?'active':''}" data-mode="intra24">直近24h</button>
         </div>
       </div>
       <div class="chart-stage" id="chartStage">
@@ -557,7 +575,7 @@
       </div>
       <div class="chart-legend">
         <span><i class="leg-dot" style="background:#ffe600;"></i>累計総再生数（折れ線）</span>
-        <span><i class="leg-dot" style="background:#22b8cf;"></i>${state.chartMode==='intra72' ? '区間ごとの増加数' : '1日あたりの新規再生数'}（棒）</span>
+        <span><i class="leg-dot" style="background:#22b8cf;"></i>${isIntra ? '区間ごとの増加数' : '1日あたりの新規再生数'}（棒）</span>
         <span>※グラフ上をなぞると各時点の内訳を表示</span>
       </div>
     `;
@@ -686,7 +704,26 @@
 
     const container = document.getElementById("tabContent");
 
-    if (state.activeTab === "live48") {
+    if (state.activeTab === "live24") {
+      const fresh24 = allVideos
+        .filter(v => v.state === "public" && v.hours_live <= 24.5)
+        .sort((a, b) => (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
+      const surgingOlder = allVideos
+        .filter(v => v.state === "public" && v.hours_live > 24.5 && (v.delta_24h || 0) >= 15)
+        .sort((a, b) => (b.delta_24h || 0) - (a.delta_24h || 0));
+      let html24 = "";
+      if (fresh24.length) {
+        html24 += `<div style="font-size:13px;font-weight:800;color:var(--yellow);margin:0 0 10px;">⚡ 直近24時間以内に公開された新着動画（${fresh24.length}本）</div>`;
+        html24 += `<div class="v-list">${fresh24.map(renderVideoCard).join("")}</div>`;
+      } else {
+        html24 += `<div class="empty">直近24時間以内に公開された動画はありません。</div>`;
+      }
+      if (surgingOlder.length) {
+        html24 += `<div style="font-size:13px;font-weight:800;color:var(--green);margin:20px 0 10px;">📈 直近24時間で再生が伸びている過去動画（+${fmtNum(surgingOlder.reduce((s, v) => s + (v.delta_24h || 0), 0))}再生）</div>`;
+        html24 += `<div class="v-list">${surgingOlder.map(renderVideoCard).join("")}</div>`;
+      }
+      container.innerHTML = html24;
+    } else if (state.activeTab === "live48") {
       const list = allVideos
         .filter(v => v.state === "public" && v.hours_live <= 54)
         .sort((a, b) => (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
@@ -707,11 +744,12 @@
     } else if (state.activeTab === "ranking") {
       const list = allVideos
         .filter(v => v.state === "public")
-        .sort((a, b) => state.sortBy === "velocity" ? (b.views_per_hour - a.views_per_hour) : state.sortBy === "views" ? (b.views - a.views) : (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
+        .sort((a, b) => state.sortBy === "delta24" ? ((b.delta_24h || 0) - (a.delta_24h || 0)) : state.sortBy === "velocity" ? (b.views_per_hour - a.views_per_hour) : state.sortBy === "views" ? (b.views - a.views) : (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
       const sortBar = `
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
           <button class="btn" data-sort="newest" style="${state.sortBy==='newest'?'border-color:var(--yellow);color:var(--yellow);':''}">公開順</button>
-          <button class="btn" data-sort="views" style="${state.sortBy==='views'?'border-color:var(--yellow);color:var(--yellow);':''}">再生数順</button>
+          <button class="btn" data-sort="delta24" style="${state.sortBy==='delta24'?'border-color:var(--yellow);color:var(--yellow);':''}">直近24h増加順</button>
+          <button class="btn" data-sort="views" style="${state.sortBy==='views'?'border-color:var(--yellow);color:var(--yellow);':''}">累計再生数順</button>
           <button class="btn" data-sort="velocity" style="${state.sortBy==='velocity'?'border-color:var(--yellow);color:var(--yellow);':''}">初速（再生/時）順</button>
         </div>
       `;
@@ -783,6 +821,9 @@
         statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_1h)} / 1h</span>`;
       } else if (v.delta_6h !== null && v.delta_6h > 0) {
         statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_6h)} / 6h</span>`;
+      }
+      if (v.delta_24h !== null && v.delta_24h > 0) {
+        statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_24h)} / 24h</span>`;
       }
       if (v.channel_median_views > 20 && v.hours_live >= 4) {
         const ratio = v.views / v.channel_median_views;
