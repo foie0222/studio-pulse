@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0b0e14">
+<meta name="theme-color" content="#0a0d12">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=1">
 <link rel="alternate icon" href="./favicon.ico?v=1">
@@ -16,16 +16,19 @@
 <title>Studio Pulse</title>
 <style>
   :root {
-    --bg: #0b0e14;
-    --panel: #131822;
-    --panel-2: #1a2130;
-    --border: #263044;
-    --text: #f3f6fb;
-    --muted: #93a1b8;
+    --bg: #0a0d12;
+    --panel: #111620;
+    --panel-2: #171e2b;
+    --panel-hover: #1b2434;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f1f5f9;
+    --muted: #8e9db5;
+    --dim: #62718a;
     --yellow: #ffe600;
-    --cyan: #22b8cf;
-    --green: #2ecc71;
-    --red: #ff4d5a;
+    --cyan: #38bdf8;
+    --green: #2fd078;
+    --red: #ff5460;
     --amber: #ffb020;
   }
   * { box-sizing: border-box; }
@@ -33,237 +36,313 @@
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
-    padding-bottom: calc(36px + env(safe-area-inset-bottom));
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
   }
   a { color: inherit; text-decoration: none; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  button { font-family: inherit; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 16px; }
+  @media (max-width: 640px) { .wrap { padding: 12px; } }
 
   /* Header */
   .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap;
-    padding: 12px 16px;
-    background: rgba(19, 24, 34, 0.88);
-    backdrop-filter: blur(12px);
+    background: rgba(13, 17, 25, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 30;
+    position: sticky; top: 0; z-index: 40;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: 0.02em; }
+  .topbar-inner {
+    max-width: 1140px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px;
+    font-weight: 800; font-size: 15.5px; letter-spacing: 0.01em;
+  }
+  .brand-icon { width: 22px; height: 22px; border-radius: 6px; display: block; }
   .dot-live {
-    width: 10px; height: 10px; border-radius: 50%; background: var(--green);
-    box-shadow: 0 0 10px var(--green);
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 8px rgba(47, 208, 120, 0.8);
   }
   .meta-right { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
   .btn {
     background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 700;
-    cursor: pointer; transition: 0.15s ease;
+    border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; gap: 5px;
   }
-  .btn:hover { border-color: var(--yellow); color: var(--yellow); }
-  .btn:active { transform: scale(0.97); }
+  .btn:hover { border-color: var(--border-strong); background: var(--panel-hover); }
+  .btn:active { transform: scale(0.98); }
 
   /* Unlock screen */
   .unlock-box {
-    max-width: 420px; margin: 90px auto; background: var(--panel);
-    border: 1px solid var(--border); border-radius: 18px; padding: 28px 24px; text-align: center;
+    max-width: 400px; margin: 84px auto; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 16px; padding: 26px 22px; text-align: center;
   }
-  .unlock-box h2 { margin: 0 0 8px; font-size: 19px; }
-  .unlock-box p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .unlock-box h2 { margin: 0 0 8px; font-size: 18px; }
+  .unlock-box p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.55; }
   .unlock-input {
-    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+    width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid var(--border-strong);
     background: var(--bg); color: var(--text); font-size: 14px; margin-bottom: 12px;
   }
   .btn-primary {
-    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    width: 100%; padding: 11px; border-radius: 9px; border: none;
     background: var(--yellow); color: #0a0c10; font-weight: 800; font-size: 14px; cursor: pointer;
   }
 
-  /* Summary KPI grid */
-  .kpi-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;
+  /* Master Channel Filter Strip */
+  .ch-strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
   }
-  @media (max-width: 760px) {
-    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 860px) {
+    .ch-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  }
+  .ch-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; cursor: pointer; transition: 0.15s ease;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .ch-card:hover { border-color: var(--border-strong); background: var(--panel-hover); }
+  .ch-card.active {
+    border-color: rgba(255, 230, 0, 0.75);
+    background: linear-gradient(180deg, rgba(255, 230, 0, 0.07), rgba(255, 230, 0, 0.02));
+    box-shadow: 0 0 0 1px rgba(255, 230, 0, 0.2);
+  }
+  .ch-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .ch-avatar {
+    width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
+    background: var(--panel-2); border: 1px solid var(--border-strong); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: var(--yellow);
+  }
+  .ch-name { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-bottom {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11.5px;
+  }
+  .ch-today { font-weight: 800; color: var(--green); }
+  .ch-today.zero { color: var(--dim); font-weight: 600; }
+  .ch-submeta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+  /* Summary KPI Strip */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+  }
+  @media (max-width: 720px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   }
   .kpi-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
   }
-  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-  .kpi-val { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
-  .kpi-sub { font-size: 12px; color: var(--green); font-weight: 700; margin-top: 4px; }
+  .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .kpi-val { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .kpi-unit { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 4px; }
 
-  /* Interactive Total Views Growth Chart */
+  /* Segmented Control */
+  .seg-group {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 2px; gap: 2px;
+  }
+  .seg-btn {
+    background: transparent; border: none; color: var(--muted);
+    padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: 0.12s ease;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active { background: var(--panel-2); color: var(--yellow); box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+
+  /* Growth Chart Panel */
   .growth-panel {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-    padding: 16px 18px; margin-bottom: 18px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; margin-bottom: 18px;
   }
   .growth-top {
     display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
   }
-  .growth-title { font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
-  .growth-readout { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .growth-big { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
-  .growth-delta { font-size: 13px; font-weight: 800; color: var(--yellow); background: rgba(255,230,0,0.13); padding: 3px 9px; border-radius: 7px; }
+  .growth-title { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  .growth-readout { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+  .growth-big { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+  .growth-delta {
+    font-size: 12px; font-weight: 800; color: var(--green);
+    background: rgba(47, 208, 120, 0.12); padding: 2px 8px; border-radius: 6px;
+  }
+  .growth-delta.zero { color: var(--muted); background: var(--panel-2); }
   .growth-date { font-size: 12px; color: var(--muted); font-weight: 600; }
-  .growth-breakdown { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
-  .range-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .r-pill {
-    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
-    padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+  .growth-breakdown {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; color: var(--muted);
   }
-  .r-pill.active { border-color: var(--yellow); color: var(--yellow); background: rgba(255,230,0,0.08); }
-  .chart-stage { position: relative; width: 100%; height: 220px; user-select: none; touch-action: pan-y; }
-  @media (max-width: 760px) { .chart-stage { height: 190px; } }
+  .chart-stage { position: relative; width: 100%; height: 205px; user-select: none; touch-action: pan-y; }
+  @media (max-width: 720px) { .chart-stage { height: 180px; } }
   .chart-legend {
-    display: flex; gap: 16px; justify-content: flex-end; font-size: 11px; color: var(--muted); margin-top: 6px;
+    display: flex; gap: 14px; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    font-size: 11px; color: var(--dim); margin-top: 6px;
   }
-  .leg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .chart-legend-left { display: flex; gap: 14px; align-items: center; }
+  .leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 
-  /* Channel Cards / Filter Pills */
-  .ch-strip {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 18px;
+  /* Navigation Tabs (Underline / Clean Pill Hybrid) */
+  .tabs-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    overflow-x: auto; scrollbar-width: none;
   }
-  .ch-card {
-    background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px;
-    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; cursor: pointer; transition: 0.15s ease;
-  }
-  .ch-card.active { border-color: var(--yellow); background: rgba(255, 230, 0, 0.06); }
-  .ch-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .ch-avatar {
-    width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
-    background: var(--panel-2); border: 1.5px solid var(--border); flex-shrink: 0;
-  }
-  .ch-name { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .ch-right { text-align: right; flex-shrink: 0; }
-  .ch-subs { font-size: 15px; font-weight: 900; color: var(--yellow); }
-  .ch-views { font-size: 11px; color: var(--muted); }
-
-  /* Navigation Tabs */
-  .tabs {
-    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px;
-    scrollbar-width: none;
-  }
-  .tabs::-webkit-scrollbar { display: none; }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tabs { display: flex; gap: 4px; }
   .tab {
-    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
-    padding: 9px 15px; border-radius: 999px; font-size: 13px; font-weight: 800;
-    white-space: nowrap; cursor: pointer;
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); padding: 9px 12px 10px; font-size: 13px; font-weight: 700;
+    white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: 0.12s ease;
   }
-  .tab.active { background: var(--yellow); color: #0a0c10; border-color: var(--yellow); }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--yellow); }
+  .tab-count {
+    font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: var(--panel-2); color: var(--muted);
+  }
+  .tab.active .tab-count { background: rgba(255, 230, 0, 0.16); color: var(--yellow); }
 
-  /* Video Cards (48h Live Feed) */
-  .v-list { display: flex; flex-direction: column; gap: 12px; }
-  .v-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-    padding: 14px; display: grid; grid-template-columns: 168px 1fr auto; gap: 14px; align-items: center;
+  .section-label {
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    margin: 4px 0 10px; display: flex; align-items: center; justify-content: space-between;
   }
-  @media (max-width: 760px) {
-    .v-card { grid-template-columns: 112px 1fr; gap: 12px; padding: 12px; }
-    .v-spark-col { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 10px; }
+
+  /* Video Cards */
+  .v-list { display: flex; flex-direction: column; gap: 10px; }
+  .v-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 13px;
+    padding: 12px 14px; display: grid; grid-template-columns: 144px 1fr 132px; gap: 14px; align-items: center;
+    transition: border-color 0.15s ease;
+  }
+  .v-card:hover { border-color: var(--border-strong); }
+  @media (max-width: 720px) {
+    .v-card { grid-template-columns: 106px 1fr; gap: 10px 12px; padding: 11px; }
+    .v-spark-col {
+      grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid var(--border); padding-top: 8px; min-width: 0 !important;
+    }
   }
   .thumb-wrap {
-    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px;
-    overflow: hidden; background: #000; border: 1px solid var(--border);
+    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px;
+    overflow: hidden; background: #05070a; border: 1px solid var(--border); display: block;
   }
   .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .badge-type {
-    position: absolute; top: 6px; left: 6px; padding: 2px 7px; border-radius: 6px;
-    font-size: 10px; font-weight: 900; letter-spacing: 0.03em;
+    position: absolute; top: 5px; left: 5px; padding: 1.5px 5.5px; border-radius: 4px;
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.03em;
   }
-  .badge-short { background: rgba(255, 77, 90, 0.92); color: #fff; }
-  .badge-long { background: rgba(34, 184, 207, 0.92); color: #061018; }
+  .badge-short { background: rgba(15, 20, 30, 0.84); color: #ff7b85; border: 1px solid rgba(255, 84, 96, 0.35); }
+  .badge-long { background: rgba(15, 20, 30, 0.84); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
   .badge-dur {
-    position: absolute; bottom: 6px; right: 6px; padding: 2px 6px; border-radius: 5px;
-    background: rgba(0, 0, 0, 0.82); color: #fff; font-size: 11px; font-weight: 700;
+    position: absolute; bottom: 5px; right: 5px; padding: 1.5px 5px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.8); color: #e2e8f0; font-size: 10.5px; font-weight: 700;
   }
 
-  .v-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 12px; }
-  .ch-pill {
-    background: var(--panel-2); border: 1px solid var(--border); padding: 2px 8px;
-    border-radius: 6px; font-weight: 700; color: var(--text);
+  .v-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 4px; font-size: 11.5px;
   }
-  .time-ago { color: var(--muted); font-weight: 600; }
+  .v-head-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+  .ch-tag {
+    color: var(--muted); font-weight: 700; background: var(--panel-2);
+    padding: 1.5px 7px; border-radius: 5px; white-space: nowrap;
+  }
+  .time-ago { color: var(--dim); font-weight: 600; white-space: nowrap; }
+  .studio-link {
+    color: var(--dim); font-size: 11px; font-weight: 600; white-space: nowrap;
+    padding: 2px 6px; border-radius: 5px; transition: 0.12s ease;
+  }
+  .studio-link:hover { color: var(--text); background: var(--panel-2); }
+
   .v-title {
-    font-size: 15px; font-weight: 800; line-height: 1.4; margin-bottom: 8px;
+    font-size: 14.5px; font-weight: 700; line-height: 1.42; margin-bottom: 8px;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    color: var(--text);
   }
-  .metrics-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-  .big-views { font-size: 24px; font-weight: 900; color: #fff; }
-  .big-views span { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 3px; }
+  .v-title:hover { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.35); }
+
+  .v-stats-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .big-views { font-size: 20px; font-weight: 800; color: #fff; line-height: 1; margin-right: 2px; }
+  .big-views span { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+
   .pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center;
+    padding: 2.5px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.2;
   }
-  .pill-hot { background: rgba(255, 230, 0, 0.16); color: var(--yellow); }
-  .pill-up { background: rgba(46, 204, 113, 0.16); color: var(--green); }
-  .pill-neutral { background: var(--panel-2); color: var(--muted); }
-  .pill-sched { background: rgba(34, 184, 207, 0.18); color: var(--cyan); }
+  .pill-now { background: rgba(255, 230, 0, 0.15); color: var(--yellow); }
+  .pill-up { background: rgba(47, 208, 120, 0.14); color: var(--green); }
+  .pill-subtle { background: var(--panel-2); color: var(--muted); }
+  .pill-sched { background: rgba(56, 189, 248, 0.15); color: var(--cyan); }
 
-  .sub-metrics { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
-  .actions-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-  .link-chip {
-    font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 7px;
-    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  .meta-divider { width: 1px; height: 12px; background: var(--border-strong); margin: 0 2px; }
+  .inline-meta {
+    display: inline-flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); font-weight: 600;
   }
-  .link-chip:hover { color: var(--text); border-color: var(--muted); }
+  .inline-meta .has-cm { color: var(--cyan); font-weight: 700; }
 
-  .v-spark-col { text-align: right; min-width: 150px; }
-  .spark-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .v-spark-col { text-align: right; min-width: 128px; }
+  .spark-label { font-size: 11px; color: var(--dim); font-weight: 600; margin-bottom: 3px; }
+  .spark-label.active { color: var(--green); }
 
   /* Comments & Retro */
-  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
   @media (max-width: 860px) { .section-grid { grid-template-columns: 1fr; } }
-  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
-  .box h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
-  .c-item { border-bottom: 1px solid var(--border); padding: 10px 0; }
-  .c-item:last-child { border-bottom: none; }
-  .c-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  .c-text { font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-  .retro-pre {
-    font-size: 12.5px; line-height: 1.6; color: #d5deec; white-space: pre-wrap;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px; max-height: 360px; overflow-y: auto; margin-top: 8px;
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 15px; }
+  .box-head {
+    margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   }
-  .empty { padding: 32px; text-align: center; color: var(--muted); font-size: 14px; background: var(--panel); border-radius: 16px; border: 1px dashed var(--border); }
+  .box-title { font-size: 14px; font-weight: 800; margin: 0; }
+  .c-item { border-bottom: 1px solid var(--border); padding: 10px 0; }
+  .c-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .c-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .c-text { font-size: 13px; line-height: 1.52; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+  .retro-pre {
+    font-size: 12px; line-height: 1.65; color: #cbd5e1; white-space: pre-wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; max-height: 440px; overflow-y: auto; margin-top: 10px;
+  }
+  .empty {
+    padding: 28px; text-align: center; color: var(--muted); font-size: 13px;
+    background: var(--panel); border-radius: 13px; border: 1px dashed var(--border-strong);
+  }
 </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="dot-live" id="liveDot"></span>
-      <span>Studio Pulse</span>
-    </div>
-    <div class="meta-right">
-      <span id="updatedText">読込中...</span>
-      <button class="btn" id="refreshBtn" type="button">🔄 最新読込</button>
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./favicon.svg?v=1" alt="" class="brand-icon">
+        <span>Studio Pulse</span>
+        <span class="dot-live" id="liveDot" title="15分自動集計稼働中"></span>
+      </div>
+      <div class="meta-right">
+        <span id="updatedText">読込中...</span>
+        <button class="btn" id="refreshBtn" type="button">更新</button>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
     <div id="unlockView" class="unlock-box" style="display:none;">
-      <h2>🔒 ダッシュボードのロック解除</h2>
-      <p>初回のみアクセスキーを入力してください（この端末のブラウザに安全に保存され、次回からは自動で開きます）。</p>
+      <h2>ダッシュボードのロック解除</h2>
+      <p>初回のみアクセスキーを入力してください。この端末のブラウザに保存され、次回からは自動で開きます。</p>
       <input id="keyInput" type="password" class="unlock-input" placeholder="アクセスキーを貼り付け" autocomplete="off">
       <button id="unlockBtn" class="btn-primary" type="button">ロック解除</button>
-      <p id="unlockErr" style="color:var(--red); margin-top:10px; display:none;"></p>
+      <p id="unlockErr" style="color:var(--red); margin-top:10px; font-size:12.5px; display:none;"></p>
     </div>
 
     <div id="appView" style="display:none;">
+      <div class="ch-strip" id="chStrip"></div>
       <div class="kpi-grid" id="kpiGrid"></div>
       <div class="growth-panel" id="growthPanel"></div>
-      <div class="ch-strip" id="chStrip"></div>
 
-      <div class="tabs" id="viewTabs">
-        <button class="tab" data-tab="live24">⚡ 直近24h</button>
-        <button class="tab active" data-tab="live48">🔥 昨日・今日の動画（直近48h）</button>
-        <button class="tab" data-tab="scheduled">📅 公開予約キュー</button>
-        <button class="tab" data-tab="ranking">🏆 全動画ランキング</button>
-        <button class="tab" data-tab="feedback">💬 視聴者コメント & AI振り返り</button>
+      <div class="tabs-bar">
+        <div class="tabs" id="viewTabs"></div>
       </div>
 
       <div id="tabContent"></div>
@@ -276,11 +355,12 @@
   let state = {
     data: null,
     selectedChannel: "all",
-    activeTab: "live48",
-    sortBy: "newest",
+    activeTab: "live24",
+    sortBy: "today",
     hideOwnerComments: true,
-    chartMode: "daily30",
+    chartMode: "intra24",
     hoverIdx: null,
+    retroSlot: null,
   };
 
   function b64urlToBytes(s) {
@@ -327,41 +407,88 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
+  function fmtShortJst(jstStr) {
+    if (!jstStr) return "";
+    // "2026-12-18 20:00" -> "12/18 20:00"
+    return jstStr.length >= 16 ? jstStr.slice(5, 16).replace("-", "/") : jstStr;
+  }
+
   function fmtHoursLive(h) {
     if (h < 0) {
       const rem = Math.abs(h);
-      return rem < 1 ? `あと${Math.round(rem * 60)}分` : `あと${rem.toFixed(1)}時間`;
+      return rem < 1 ? `あと${Math.max(1, Math.round(rem * 60))}分` : `あと${rem.toFixed(1)}時間`;
     }
-    if (h < 1) return `公開 ${Math.max(1, Math.round(h * 60))}分`;
-    if (h < 48) return `公開 ${h.toFixed(1)}時間`;
-    return `公開 ${(h / 24).toFixed(1)}日`;
+    if (h < 1) return `${Math.max(1, Math.round(h * 60))}分前`;
+    if (h < 48) return `${Math.round(h)}時間前`;
+    return `${Math.round(h / 24)}日前`;
   }
 
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   }
 
-  function renderSparkline(pts) {
-    if (!pts || pts.length < 2) {
-      return `<div style="font-size:11px;color:var(--muted);">推移データ蓄積中</div>`;
+  function interpSeriesAt(series, t) {
+    if (!series || !series.length) return 0;
+    if (t <= series[0][0]) return series[0][1];
+    if (t >= series[series.length - 1][0]) return series[series.length - 1][1];
+    for (let i = 0; i < series.length - 1; i++) {
+      const [t0, v0] = series[i], [t1, v1] = series[i + 1];
+      if (t0 <= t && t <= t1) {
+        return t1 === t0 ? v1 : Math.round(v0 + ((v1 - v0) * (t - t0)) / (t1 - t0));
+      }
     }
-    const w = 136, h = 38, pad = 4;
+    return series[series.length - 1][1];
+  }
+
+  function channelTodayGain(c, updatedMs) {
+    if (typeof c.views_delta_today === "number") return c.views_delta_today;
+    const ser = c.intraday_series || [];
+    if (!ser.length) return 0;
+    const nowJst = new Date(updatedMs);
+    const mid = new Date(nowJst.getFullYear(), nowJst.getMonth(), nowJst.getDate(), 0, 0, 0, 0).getTime();
+    return Math.max(0, (c.total_views || 0) - interpSeriesAt(ser, mid));
+  }
+
+  function renderSparkline(pts, uid) {
+    if (!pts || pts.length < 2) {
+      return `<div class="spark-label">計測開始待ち</div>`;
+    }
+    const w = 124, h = 34, pad = 3;
     const xs = pts.map(p => p[0]);
     const ys = pts.map(p => p[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs);
     const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const gain = Math.max(0, ys[ys.length - 1] - ys[0]);
     const spanX = Math.max(1, maxX - minX);
     const spanY = Math.max(1, maxY - minY);
+
     const coords = pts.map(p => {
       const x = pad + ((p[0] - minX) / spanX) * (w - pad * 2);
-      const y = h - pad - ((p[1] - minY) / spanY) * (h - pad * 2);
+      const y = gain === 0
+        ? h / 2
+        : h - pad - ((p[1] - minY) / spanY) * (h - pad * 2);
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     }).join(" ");
-    const gain = ys[ys.length - 1] - ys[0];
+
+    const color = gain > 0 ? "#2fd078" : "#4a5870";
+    const areaPts = `${pad},${h - pad} ${coords} ${w - pad},${h - pad}`;
+    const gradId = `sg_${uid}`;
+    const labelCls = gain > 0 ? "spark-label active" : "spark-label";
+    const labelTxt = gain > 0 ? `区間 +${fmtNum(gain)}` : "横ばい";
+
     return `
-      <div class="spark-label">記録区間 +${fmtNum(Math.max(0, gain))}再生</div>
-      <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-        <polyline fill="none" stroke="#ffe600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+      <div class="${labelCls}">${labelTxt}</div>
+      <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:inline-block;vertical-align:middle;">
+        ${gain > 0 ? `
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="${color}" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <polygon points="${areaPts}" fill="url(#${gradId})"/>
+        ` : ""}
+        <polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
       </svg>
     `;
   }
@@ -370,47 +497,38 @@
     if (!activeChs.length) return [];
     if (mode === "intra72" || mode === "intra24") {
       const winHours = mode === "intra24" ? 24 : 72;
-      // Collect union of timestamps across selected channels' intraday_series
-      const tsSet = new Set();
+      const stepMs = mode === "intra24" ? 30 * 60 * 1000 : 60 * 60 * 1000;
       let maxTs = 0;
       for (const c of activeChs) {
-        for (const p of (c.intraday_series || [])) {
-          tsSet.add(p[0]);
-          if (p[0] > maxTs) maxTs = p[0];
+        const ser = c.intraday_series || [];
+        if (ser.length && ser[ser.length - 1][0] > maxTs) {
+          maxTs = ser[ser.length - 1][0];
         }
       }
       if (!maxTs) return [];
-      const cutoffTs = maxTs - winHours * 3600 * 1000;
-      if (mode === "intra24") tsSet.add(cutoffTs);
-      const sortedTs = Array.from(tsSet).filter(t => t >= cutoffTs).sort((a, b) => a - b);
-      if (!sortedTs.length) return [];
+      const startTs = maxTs - winHours * 3600 * 1000;
 
-      function interpAt(series, t) {
-        if (!series || !series.length) return 0;
-        if (t <= series[0][0]) return series[0][1];
-        if (t >= series[series.length - 1][0]) return series[series.length - 1][1];
-        for (let i = 0; i < series.length - 1; i++) {
-          const [t0, v0] = series[i], [t1, v1] = series[i + 1];
-          if (t0 <= t && t <= t1) {
-            return t1 === t0 ? v1 : Math.round(v0 + ((v1 - v0) * (t - t0)) / (t1 - t0));
-          }
-        }
-        return series[series.length - 1][1];
+      // Uniform linear time grid ending precisely at maxTs
+      const gridTs = [];
+      for (let t = startTs; t < maxTs - stepMs * 0.25; t += stepMs) {
+        gridTs.push(Math.round(t));
       }
+      gridTs.push(maxTs);
 
       const pts = [];
       let prevCum = null;
       const prevPerCh = new Map();
-      for (const t of sortedTs) {
+      for (const t of gridTs) {
         let cum = 0;
         const perCh = [];
         for (const c of activeChs) {
-          const v = interpAt(c.intraday_series, t);
+          const v = interpSeriesAt(c.intraday_series, t);
           const pv = prevPerCh.has(c.slot) ? prevPerCh.get(c.slot) : v;
-          const chGain = Math.max(0, v - pv);
-          prevPerCh.set(c.slot, Math.max(pv, v));
-          cum += v;
-          perCh.push({ name: c.name, cum: v, gain: chGain });
+          const chV = Math.max(pv, v);
+          const chGain = Math.max(0, chV - pv);
+          prevPerCh.set(c.slot, chV);
+          cum += chV;
+          perCh.push({ name: c.name, cum: chV, gain: chGain });
         }
         if (prevCum !== null && cum < prevCum) cum = prevCum;
         const gain = prevCum === null ? 0 : Math.max(0, cum - prevCum);
@@ -425,21 +543,19 @@
       return pts;
     }
 
-    // Daily cumulative + daily gain mode (daily30 or daily14)
     const dateSet = new Set();
     for (const c of activeChs) {
       for (const row of (c.daily_series || [])) dateSet.add(row.date);
     }
     let dates = Array.from(dateSet).sort();
-    if (mode === "daily14") dates = dates.slice(-14);
-    else dates = dates.slice(-30);
+    dates = mode === "daily14" ? dates.slice(-14) : dates.slice(-30);
 
     return dates.map(dStr => {
       let cum = 0, gain = 0;
       const perCh = [];
       for (const c of activeChs) {
         const ser = c.daily_series || [];
-        let found = ser.find(x => x.date === dStr);
+        const found = ser.find(x => x.date === dStr);
         let chCum = 0, chGain = 0;
         if (found) {
           chCum = found.cum;
@@ -452,7 +568,7 @@
         perCh.push({ name: c.name, cum: chCum, gain: chGain });
       }
       return {
-        label: dStr,
+        label: dStr.replace(/-/g, "/"),
         shortLabel: dStr.slice(5).replace("-", "/"),
         cum,
         gain,
@@ -474,118 +590,124 @@
       ? state.hoverIdx
       : pts.length - 1;
     const sel = pts[idx];
-    const startVal = pts[0].cum;
-    const netPeriodGain = Math.max(0, pts[pts.length - 1].cum - startVal);
+    const netPeriodGain = Math.max(0, pts[pts.length - 1].cum - pts[0].cum);
 
-    // Measure actual pixel width so fonts & circles render 1:1 crisp on both iPhone (350px) and PC (1100px)
-    const W = Math.max(310, Math.round((panel.clientWidth || 920) - 36));
-    const H = window.innerWidth <= 760 ? 190 : 215;
-    const padL = 50, padR = 14, padT = 18, padB = 30;
+    const W = Math.max(300, Math.round((panel.clientWidth || 920) - 32));
+    const H = window.innerWidth <= 720 ? 180 : 205;
+    const padL = 48, padR = 12, padT = 14, padB = 26;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
     const cums = pts.map(p => p.cum);
     const gains = pts.map(p => p.gain);
     const isIntra = (state.chartMode === "intra72" || state.chartMode === "intra24");
-    const minCum = isIntra ? Math.max(0, Math.min(...cums) - Math.max(30, Math.round((Math.max(...cums) - Math.min(...cums)) * 0.15))) : 0;
-    const maxCum = Math.max(minCum + 10, ...cums);
-    const maxGain = Math.max(10, ...gains);
+    const rawMin = Math.min(...cums), rawMax = Math.max(...cums);
+    const span = Math.max(20, rawMax - rawMin);
+    const minCum = isIntra ? Math.max(0, Math.floor(rawMin - span * 0.18)) : 0;
+    const maxCum = Math.max(minCum + 20, rawMax);
+    const maxGain = Math.max(5, ...gains);
 
     const xAt = i => pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
     const yCumAt = v => padT + plotH - ((v - minCum) / Math.max(1, maxCum - minCum)) * plotH;
-    const barMaxH = plotH * 0.36;
+    const barMaxH = plotH * 0.38;
 
-    // Horizontal Y grid lines (3 ticks)
     let gridSvg = "";
     for (let g = 0; g <= 2; g++) {
       const val = Math.round(minCum + ((maxCum - minCum) * g) / 2);
       const gy = yCumAt(val);
-      const txt = val >= 10000 ? `${(val / 10000).toFixed(1)}万` : fmtNum(val);
+      const txt = val >= 10000 && !isIntra ? `${(val / 10000).toFixed(1)}万` : fmtNum(val);
       gridSvg += `
-        <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="#222b3d" stroke-width="1" />
-        <text x="${padL - 8}" y="${(gy + 4).toFixed(1)}" fill="#7f8ea8" font-size="11" font-weight="700" text-anchor="end">${txt}</text>
+        <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+        <text x="${padL - 8}" y="${(gy + 3.5).toFixed(1)}" fill="#62718a" font-size="10.5" font-weight="600" text-anchor="end">${txt}</text>
       `;
     }
 
-    // Gain bars along bottom
-    const barW = Math.max(4, Math.min(26, (plotW / Math.max(2, pts.length)) * 0.58));
+    const barW = Math.max(3, Math.min(22, (plotW / Math.max(2, pts.length)) * 0.62));
     let barsSvg = "";
     pts.forEach((p, i) => {
-      const bh = Math.max(1.5, (p.gain / maxGain) * barMaxH);
+      if (i === 0 && isIntra) return;
+      const bh = p.gain > 0 ? Math.max(2, (p.gain / maxGain) * barMaxH) : 1;
       const bx = xAt(i) - barW / 2;
       const by = padT + plotH - bh;
-      const op = i === idx ? "0.85" : "0.34";
-      barsSvg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.5" fill="#22b8cf" fill-opacity="${op}" />`;
+      const op = i === idx ? "0.9" : (p.gain > 0 ? "0.38" : "0.12");
+      barsSvg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="#38bdf8" fill-opacity="${op}" />`;
     });
 
-    // Cumulative area + polyline
     const lineCoords = pts.map((p, i) => `${xAt(i).toFixed(1)},${yCumAt(p.cum).toFixed(1)}`).join(" ");
     const areaCoords = `${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${lineCoords} ${xAt(pts.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
 
-    // X-axis date ticks (~5 labels)
     let xTicksSvg = "";
-    const step = Math.max(1, Math.ceil((pts.length - 1) / 5));
-    for (let i = 0; i < pts.length; i += step) {
-      xTicksSvg += `<text x="${xAt(i).toFixed(1)}" y="${H - 7}" fill="#7f8ea8" font-size="11" font-weight="700" text-anchor="middle">${esc(pts[i].shortLabel)}</text>`;
+    const targetTicks = window.innerWidth <= 560 ? 4 : 6;
+    const step = Math.max(1, Math.round((pts.length - 1) / targetTicks));
+    const lastX = xAt(pts.length - 1);
+    for (let i = 0; i < pts.length - 1; i += step) {
+      const cx = xAt(i);
+      if (lastX - cx < 54) continue;
+      const anchor = i === 0 ? "start" : "middle";
+      xTicksSvg += `<text x="${cx.toFixed(1)}" y="${H - 5}" fill="#62718a" font-size="10.5" font-weight="600" text-anchor="${anchor}">${esc(pts[i].shortLabel)}</text>`;
     }
-    if ((pts.length - 1) % step !== 0) {
-      xTicksSvg += `<text x="${xAt(pts.length - 1).toFixed(1)}" y="${H - 7}" fill="#ffe600" font-size="11" font-weight="800" text-anchor="end">${esc(pts[pts.length - 1].shortLabel)}</text>`;
-    }
+    xTicksSvg += `<text x="${lastX.toFixed(1)}" y="${H - 5}" fill="#ffe600" font-size="10.5" font-weight="700" text-anchor="end">${esc(pts[pts.length - 1].shortLabel)}</text>`;
 
     const hx = xAt(idx);
     const hy = yCumAt(sel.cum);
 
     const breakdownHtml = activeChs.length > 1
       ? `<div class="growth-breakdown">${sel.perCh.map(c =>
-          `<span>${esc(c.name)}: <strong style="color:var(--text);">${fmtNum(c.cum)}</strong>${c.gain ? ` (+${fmtNum(c.gain)})` : ""}</span>`
-        ).join(" · ")}</div>`
+          `<span>${esc(c.name)} <strong style="color:var(--text);">${fmtNum(c.cum)}</strong>${c.gain > 0 ? ` <span style="color:var(--green);">(+${fmtNum(c.gain)})</span>` : ""}</span>`
+        ).join("")}</div>`
       : "";
 
-    const gainUnit = isIntra ? "前回比" : "この日の増加";
+    const gainUnit = state.chartMode === "intra24" ? "30分" : state.chartMode === "intra72" ? "1時間" : "日次";
+    const modeLabel = state.chartMode === "intra24" ? "直近24時間" : state.chartMode === "intra72" ? "直近72時間" : state.chartMode === "daily14" ? "直近14日間" : "全期間";
+    const isSelStart = isIntra && idx === 0;
+    const dispDelta = isSelStart ? netPeriodGain : sel.gain;
+    const dispDeltaLabel = isSelStart ? `${modeLabel} +${fmtNum(netPeriodGain)}` : `${gainUnit} +${fmtNum(dispDelta)}`;
 
     panel.innerHTML = `
       <div class="growth-top">
         <div>
-          <div class="growth-title">📈 総再生数の伸び推移（${activeChs.length > 1 ? "全3チャンネル合計" : esc(activeChs[0].name)} · 期間内 +${fmtNum(netPeriodGain)}回）</div>
+          <div class="growth-title">再生数推移 · ${activeChs.length > 1 ? "3チャンネル合計" : esc(activeChs[0].name)}（${modeLabel} +${fmtNum(netPeriodGain)}回）</div>
           <div class="growth-readout">
-            <span class="growth-big">${fmtNum(sel.cum)}<span style="font-size:13px;color:var(--muted);margin-left:4px;">回</span></span>
-            <span class="growth-delta">${gainUnit} +${fmtNum(sel.gain)}</span>
+            <span class="growth-big">${fmtNum(sel.cum)}<span class="kpi-unit">回</span></span>
+            <span class="growth-delta ${dispDelta === 0 ? 'zero' : ''}">${dispDeltaLabel}</span>
             <span class="growth-date">${esc(sel.label)}</span>
           </div>
           ${breakdownHtml}
         </div>
-        <div class="range-pills" id="chartModePills">
-          <button type="button" class="r-pill ${state.chartMode==='daily30'?'active':''}" data-mode="daily30">全期間（累計＋日別）</button>
-          <button type="button" class="r-pill ${state.chartMode==='daily14'?'active':''}" data-mode="daily14">直近14日</button>
-          <button type="button" class="r-pill ${state.chartMode==='intra72'?'active':''}" data-mode="intra72">直近72h</button>
-          <button type="button" class="r-pill ${state.chartMode==='intra24'?'active':''}" data-mode="intra24">直近24h</button>
+        <div class="seg-group" id="chartModePills">
+          <button type="button" class="seg-btn ${state.chartMode==='intra24'?'active':''}" data-mode="intra24">24時間</button>
+          <button type="button" class="seg-btn ${state.chartMode==='intra72'?'active':''}" data-mode="intra72">72時間</button>
+          <button type="button" class="seg-btn ${state.chartMode==='daily14'?'active':''}" data-mode="daily14">14日</button>
+          <button type="button" class="seg-btn ${state.chartMode==='daily30'?'active':''}" data-mode="daily30">全期間</button>
         </div>
       </div>
       <div class="chart-stage" id="chartStage">
         <svg id="growthSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;overflow:visible;">
           <defs>
             <linearGradient id="cumAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffe600" stop-opacity="0.28" />
-              <stop offset="100%" stop-color="#ffe600" stop-opacity="0.01" />
+              <stop offset="0%" stop-color="#ffe600" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#ffe600" stop-opacity="0.0" />
             </linearGradient>
           </defs>
           ${gridSvg}
           ${barsSvg}
           <polygon points="${areaCoords}" fill="url(#cumAreaGrad)" />
-          <polyline fill="none" stroke="#ffe600" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
-          <line x1="${hx.toFixed(1)}" y1="${padT}" x2="${hx.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.35)" stroke-dasharray="4 3" stroke-width="1.5" />
-          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5" fill="#ffe600" stroke="#0b0e14" stroke-width="2.5" />
+          <polyline fill="none" stroke="#ffe600" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
+          <line x1="${hx.toFixed(1)}" y1="${padT}" x2="${hx.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.25)" stroke-dasharray="3 3" stroke-width="1" />
+          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4.5" fill="#ffe600" stroke="#0a0d12" stroke-width="2" />
           ${xTicksSvg}
         </svg>
       </div>
       <div class="chart-legend">
-        <span><i class="leg-dot" style="background:#ffe600;"></i>累計総再生数（折れ線）</span>
-        <span><i class="leg-dot" style="background:#22b8cf;"></i>${isIntra ? '区間ごとの増加数' : '1日あたりの新規再生数'}（棒）</span>
-        <span>※グラフ上をなぞると各時点の内訳を表示</span>
+        <div class="chart-legend-left">
+          <span><i class="leg-dot" style="background:#ffe600;"></i>累計再生数</span>
+          <span><i class="leg-dot" style="background:#38bdf8;"></i>${gainUnit}ごとの増加数</span>
+        </div>
+        <span>グラフをなぞると各時点の内訳を表示</span>
       </div>
     `;
 
-    panel.querySelectorAll("#chartModePills .r-pill").forEach(btn => {
+    panel.querySelectorAll("#chartModePills .seg-btn").forEach(btn => {
       btn.onclick = () => {
         state.chartMode = btn.dataset.mode;
         state.hoverIdx = null;
@@ -616,81 +738,44 @@
 
     const minsAgo = Math.max(0, Math.round((Date.now() - d.updated_ms) / 60000));
     document.getElementById("updatedText").textContent =
-      `最終集計: ${minsAgo === 0 ? "たった今" : minsAgo + "分前"} (${d.updated_at_jst.slice(5, 16)}) · ${d.poll_interval_min}分自動更新`;
+      `${minsAgo === 0 ? "たった今更新" : minsAgo + "分前"} (${(d.updated_at_jst || "").slice(11, 16)})`;
 
     const chs = d.channels || [];
     const activeChs = state.selectedChannel === "all" ? chs : chs.filter(c => c.slot === state.selectedChannel);
 
-    let totalViews = 0, totalSubs = 0, delta24 = 0, live48Views = 0, live48Count = 0, schedCount = 0;
-    const allVideos = [];
-    for (const c of activeChs) {
-      totalViews += c.total_views || 0;
-      totalSubs += c.subscribers || 0;
-      delta24 += c.views_delta_24h || 0;
-      for (const v of (c.videos || [])) {
-        const item = { ...v, ch_name: c.name, ch_id: c.channel_id, ch_slot: c.slot, ch_handle: c.handle };
-        allVideos.push(item);
-        if (v.state === "public" && v.hours_live <= 48) {
-          live48Count++;
-          live48Views += v.views || 0;
-        } else if (v.state === "scheduled") {
-          schedCount++;
-        }
-      }
+    // Compute totals for ALL channels (for the ALL filter card) and for activeChs
+    let allTotalViews = 0, allToday = 0, allSubs = 0;
+    for (const c of chs) {
+      allTotalViews += c.total_views || 0;
+      allToday += channelTodayGain(c, d.updated_ms);
+      allSubs += c.subscribers || 0;
     }
 
-    document.getElementById("kpiGrid").innerHTML = `
-      <div class="kpi-card">
-        <div class="kpi-label">総再生数（選択対象）</div>
-        <div class="kpi-val">${fmtNum(totalViews)}</div>
-        <div class="kpi-sub">${delta24 > 0 ? `+${fmtNum(delta24)} (直近24h)` : "下の推移グラフで日次・直近の伸びを表示中"}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">昨日・今日の公開動画（48h）</div>
-        <div class="kpi-val">${fmtNum(live48Views)}<span style="font-size:13px;color:var(--muted);margin-left:4px;">再生</span></div>
-        <div class="kpi-sub" style="color:var(--yellow);">計 ${live48Count} 本が稼働中</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">合計チャンネル登録者</div>
-        <div class="kpi-val">${fmtNum(totalSubs)}<span style="font-size:13px;color:var(--muted);margin-left:4px;">人</span></div>
-        <div class="kpi-sub" style="color:var(--cyan);">${activeChs.length} チャンネル合計</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">公開予約キュー</div>
-        <div class="kpi-val">${schedCount}<span style="font-size:13px;color:var(--muted);margin-left:4px;">本</span></div>
-        <div class="kpi-sub" style="color:${schedCount > 0 ? 'var(--green)' : 'var(--amber)'};">${schedCount > 0 ? "待機枠セット済" : "新規予約なし"}</div>
-      </div>
-    `;
-
-    renderGrowthPanel(activeChs);
-
-    // Channel selector strip
-    const allActive = state.selectedChannel === "all" ? "active" : "";
+    // 1. Master Channel Filter Strip
     let stripHtml = `
-      <div class="ch-card ${allActive}" data-slot="all">
-        <div class="ch-left">
-          <div class="ch-avatar" style="display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--yellow);">ALL</div>
-          <div>
-            <div class="ch-name">全3チャンネル横断表示</div>
-            <div class="ch-meta">全動画・予約・コメントを一括監視</div>
-          </div>
+      <div class="ch-card ${state.selectedChannel === 'all' ? 'active' : ''}" data-slot="all">
+        <div class="ch-top">
+          <div class="ch-avatar">ALL</div>
+          <div class="ch-name">全3チャンネル</div>
+        </div>
+        <div class="ch-bottom">
+          <span class="ch-today ${allToday === 0 ? 'zero' : ''}">今日 +${fmtNum(allToday)}</span>
+          <span class="ch-submeta">${fmtNum(allTotalViews)}回 · ${fmtNum(allSubs)}人</span>
         </div>
       </div>
     `;
     for (const c of chs) {
+      const cToday = channelTodayGain(c, d.updated_ms);
       const act = state.selectedChannel === c.slot ? "active" : "";
       stripHtml += `
         <div class="ch-card ${act}" data-slot="${esc(c.slot)}">
-          <div class="ch-left">
-            ${c.avatar ? `<img class="ch-avatar" src="${esc(c.avatar)}" alt="">` : `<div class="ch-avatar"></div>`}
-            <div style="min-width:0;">
-              <div class="ch-name">${esc(c.name)}</div>
-              <div class="ch-meta">${esc(c.handle)} · ${fmtNum(c.video_count)}本</div>
-            </div>
+          <div class="ch-top">
+            ${c.avatar ? `<img class="ch-avatar" src="${esc(c.avatar)}" alt="">` : `<div class="ch-avatar">CH</div>`}
+            <div class="ch-name">${esc(c.name)}</div>
           </div>
-          <div class="ch-right">
-            <div class="ch-subs">${fmtNum(c.subscribers)}人</div>
-            <div class="ch-views">${fmtNum(c.total_views)}回</div>
+          <div class="ch-bottom">
+            <span class="ch-today ${cToday === 0 ? 'zero' : ''}">今日 +${fmtNum(cToday)}</span>
+            <span class="ch-submeta">${fmtNum(c.total_views)}回 · ${fmtNum(c.subscribers)}人</span>
           </div>
         </div>
       `;
@@ -698,15 +783,104 @@
     const chStripEl = document.getElementById("chStrip");
     chStripEl.innerHTML = stripHtml;
     chStripEl.querySelectorAll(".ch-card").forEach(el => {
-      el.onclick = () => { state.selectedChannel = el.dataset.slot; state.hoverIdx = null; renderAll(); };
+      el.onclick = () => {
+        state.selectedChannel = el.dataset.slot;
+        state.hoverIdx = null;
+        state.retroSlot = el.dataset.slot === "all" ? null : el.dataset.slot;
+        renderAll();
+      };
     });
 
-    // Tab buttons
-    document.querySelectorAll("#viewTabs .tab").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+    // 2. Aggregate metrics for selected channel(s)
+    let totalViews = 0, totalSubs = 0, delta24 = 0, deltaToday = 0, delta6h = 0;
+    let live24Count = 0, live48Count = 0;
+    const allVideos = [];
+    const scheduledList = [];
+
+    for (const c of activeChs) {
+      totalViews += c.total_views || 0;
+      totalSubs += c.subscribers || 0;
+      delta24 += c.views_delta_24h || 0;
+      deltaToday += channelTodayGain(c, d.updated_ms);
+      delta6h += typeof c.views_delta_6h === "number"
+        ? c.views_delta_6h
+        : Math.max(0, (c.total_views || 0) - interpSeriesAt(c.intraday_series || [], d.updated_ms - 6 * 3600 * 1000));
+
+      for (const v of (c.videos || [])) {
+        const item = { ...v, ch_name: c.name, ch_id: c.channel_id, ch_slot: c.slot, ch_handle: c.handle };
+        allVideos.push(item);
+        if (v.state === "public") {
+          if (v.hours_live <= 24.5) live24Count++;
+          if (v.hours_live <= 54) live48Count++;
+        } else if (v.state === "scheduled") {
+          scheduledList.push(item);
+        }
+      }
+    }
+    scheduledList.sort((a, b) => (a.publish_at_utc || "").localeCompare(b.publish_at_utc || ""));
+    const nextSched = scheduledList[0];
+    const nextSchedText = nextSched
+      ? `次回 ${fmtShortJst(nextSched.publish_at_jst)} (${fmtHoursLive(nextSched.hours_live)})`
+      : "予約待機なし";
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">今日の再生増（0:00〜）</div>
+        <div class="kpi-val" style="color:${deltaToday > 0 ? 'var(--green)' : 'var(--text)'};">+${fmtNum(deltaToday)}<span class="kpi-unit">回</span></div>
+        <div class="kpi-sub">直近6時間 +${fmtNum(delta6h)}回</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">直近24時間の再生増</div>
+        <div class="kpi-val">+${fmtNum(delta24)}<span class="kpi-unit">回</span></div>
+        <div class="kpi-sub">24h新着 ${live24Count}本 · 48h内 ${live48Count}本</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">累計総再生数</div>
+        <div class="kpi-val">${fmtNum(totalViews)}<span class="kpi-unit">回</span></div>
+        <div class="kpi-sub">チャンネル登録者 ${fmtNum(totalSubs)}人</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">公開予約キュー</div>
+        <div class="kpi-val">${scheduledList.length}<span class="kpi-unit">本</span></div>
+        <div class="kpi-sub" style="color:${scheduledList.length ? 'var(--cyan)' : 'var(--muted)'};">${esc(nextSchedText)}</div>
+      </div>
+    `;
+
+    // 3. Smooth Real-Time Growth Chart
+    renderGrowthPanel(activeChs);
+
+    // 4. Tabs with crisp counts
+    const viewerComments = [];
+    const allComments = [];
+    for (const c of activeChs) {
+      for (const cm of (c.recent_comments || [])) {
+        allComments.push({ ...cm, ch_name: c.name });
+        if (!cm.is_owner) viewerComments.push({ ...cm, ch_name: c.name });
+      }
+    }
+
+    const publicCount = allVideos.filter(v => v.state === "public").length;
+    const surgingOlderCount = allVideos.filter(v => v.state === "public" && v.hours_live > 24.5 && ((v.delta_today || 0) >= 3 || (v.delta_24h || 0) >= 15)).length;
+
+    const tabDefs = [
+      { id: "live24", label: "直近24h", count: live24Count + surgingOlderCount },
+      { id: "live48", label: "48h新着", count: live48Count },
+      { id: "scheduled", label: "公開予約", count: scheduledList.length },
+      { id: "ranking", label: "全動画", count: publicCount },
+      { id: "feedback", label: "コメント・振り返り", count: viewerComments.length },
+    ];
+    const tabsEl = document.getElementById("viewTabs");
+    tabsEl.innerHTML = tabDefs.map(t => `
+      <button class="tab ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}" type="button">
+        <span>${t.label}</span>
+        <span class="tab-count">${t.count}</span>
+      </button>
+    `).join("");
+    tabsEl.querySelectorAll(".tab").forEach(btn => {
       btn.onclick = () => { state.activeTab = btn.dataset.tab; renderAll(); };
     });
 
+    // 5. Tab Content
     const container = document.getElementById("tabContent");
 
     if (state.activeTab === "live24") {
@@ -714,20 +888,24 @@
         .filter(v => v.state === "public" && v.hours_live <= 24.5)
         .sort((a, b) => (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
       const surgingOlder = allVideos
-        .filter(v => v.state === "public" && v.hours_live > 24.5 && (v.delta_24h || 0) >= 15)
-        .sort((a, b) => (b.delta_24h || 0) - (a.delta_24h || 0));
+        .filter(v => v.state === "public" && v.hours_live > 24.5 && ((v.delta_today || 0) >= 3 || (v.delta_24h || 0) >= 15))
+        .sort((a, b) => ((b.delta_today || 0) - (a.delta_today || 0)) || ((b.delta_24h || 0) - (a.delta_24h || 0)));
+
       let html24 = "";
       if (fresh24.length) {
-        html24 += `<div style="font-size:13px;font-weight:800;color:var(--yellow);margin:0 0 10px;">⚡ 直近24時間以内に公開された新着動画（${fresh24.length}本）</div>`;
-        html24 += `<div class="v-list">${fresh24.map(renderVideoCard).join("")}</div>`;
+        html24 += `<div class="section-label"><span>24時間以内に公開された新着動画</span><span>${fresh24.length}本</span></div>`;
+        html24 += `<div class="v-list">${fresh24.map((v, i) => renderVideoCard(v, `f${i}`)).join("")}</div>`;
       } else {
         html24 += `<div class="empty">直近24時間以内に公開された動画はありません。</div>`;
       }
       if (surgingOlder.length) {
-        html24 += `<div style="font-size:13px;font-weight:800;color:var(--green);margin:20px 0 10px;">📈 直近24時間で再生が伸びている過去動画（+${fmtNum(surgingOlder.reduce((s, v) => s + (v.delta_24h || 0), 0))}再生）</div>`;
-        html24 += `<div class="v-list">${surgingOlder.map(renderVideoCard).join("")}</div>`;
+        const olderTodaySum = surgingOlder.reduce((s, v) => s + (v.delta_today || 0), 0);
+        const older24Sum = surgingOlder.reduce((s, v) => s + (v.delta_24h || 0), 0);
+        html24 += `<div class="section-label" style="margin-top:20px;"><span>再生が動いている過去動画</span><span>今日 +${fmtNum(olderTodaySum)} · 24h +${fmtNum(older24Sum)}</span></div>`;
+        html24 += `<div class="v-list">${surgingOlder.map((v, i) => renderVideoCard(v, `s${i}`)).join("")}</div>`;
       }
       container.innerHTML = html24;
+
     } else if (state.activeTab === "live48") {
       const list = allVideos
         .filter(v => v.state === "public" && v.hours_live <= 54)
@@ -736,115 +914,134 @@
         container.innerHTML = `<div class="empty">直近48時間以内に公開された動画はありません。</div>`;
         return;
       }
-      container.innerHTML = `<div class="v-list">${list.map(renderVideoCard).join("")}</div>`;
+      container.innerHTML = `<div class="v-list">${list.map((v, i) => renderVideoCard(v, `l${i}`)).join("")}</div>`;
+
     } else if (state.activeTab === "scheduled") {
-      const list = allVideos
-        .filter(v => v.state === "scheduled")
-        .sort((a, b) => (a.publish_at_utc || "").localeCompare(b.publish_at_utc || ""));
-      if (!list.length) {
-        container.innerHTML = `<div class="empty">現在予約待機中の動画はありません（次の自動制作ルーティン起動待ち）。</div>`;
+      if (!scheduledList.length) {
+        container.innerHTML = `<div class="empty">現在予約待機中の動画はありません（次回自動制作ルーティン待機中）。</div>`;
         return;
       }
-      container.innerHTML = `<div class="v-list">${list.map(renderVideoCard).join("")}</div>`;
+      container.innerHTML = `<div class="v-list">${scheduledList.map((v, i) => renderVideoCard(v, `q${i}`)).join("")}</div>`;
+
     } else if (state.activeTab === "ranking") {
       const list = allVideos
         .filter(v => v.state === "public")
-        .sort((a, b) => state.sortBy === "delta24" ? ((b.delta_24h || 0) - (a.delta_24h || 0)) : state.sortBy === "velocity" ? (b.views_per_hour - a.views_per_hour) : state.sortBy === "views" ? (b.views - a.views) : (b.publish_at_utc || "").localeCompare(a.publish_at_utc || ""));
+        .sort((a, b) => {
+          if (state.sortBy === "today") return ((b.delta_today || 0) - (a.delta_today || 0)) || ((b.delta_24h || 0) - (a.delta_24h || 0));
+          if (state.sortBy === "delta24") return ((b.delta_24h || 0) - (a.delta_24h || 0)) || (b.views - a.views);
+          if (state.sortBy === "views") return b.views - a.views;
+          if (state.sortBy === "velocity") return b.views_per_hour - a.views_per_hour;
+          return (b.publish_at_utc || "").localeCompare(a.publish_at_utc || "");
+        });
       const sortBar = `
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-          <button class="btn" data-sort="newest" style="${state.sortBy==='newest'?'border-color:var(--yellow);color:var(--yellow);':''}">公開順</button>
-          <button class="btn" data-sort="delta24" style="${state.sortBy==='delta24'?'border-color:var(--yellow);color:var(--yellow);':''}">直近24h増加順</button>
-          <button class="btn" data-sort="views" style="${state.sortBy==='views'?'border-color:var(--yellow);color:var(--yellow);':''}">累計再生数順</button>
-          <button class="btn" data-sort="velocity" style="${state.sortBy==='velocity'?'border-color:var(--yellow);color:var(--yellow);':''}">初速（再生/時）順</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+          <div class="seg-group">
+            <button class="seg-btn ${state.sortBy==='today'?'active':''}" data-sort="today" type="button">今日増加</button>
+            <button class="seg-btn ${state.sortBy==='delta24'?'active':''}" data-sort="delta24" type="button">24h増加</button>
+            <button class="seg-btn ${state.sortBy==='views'?'active':''}" data-sort="views" type="button">累計再生</button>
+            <button class="seg-btn ${state.sortBy==='velocity'?'active':''}" data-sort="velocity" type="button">初速/時</button>
+            <button class="seg-btn ${state.sortBy==='newest'?'active':''}" data-sort="newest" type="button">公開順</button>
+          </div>
+          <span style="font-size:12px;color:var(--muted);">公開中 ${list.length}本</span>
         </div>
       `;
-      container.innerHTML = sortBar + `<div class="v-list">${list.map(renderVideoCard).join("")}</div>`;
+      container.innerHTML = sortBar + `<div class="v-list">${list.map((v, i) => renderVideoCard(v, `r${i}`)).join("")}</div>`;
       container.querySelectorAll("[data-sort]").forEach(b => {
         b.onclick = () => { state.sortBy = b.dataset.sort; renderAll(); };
       });
+
     } else if (state.activeTab === "feedback") {
-      const comments = [];
-      for (const c of activeChs) {
-        for (const cm of (c.recent_comments || [])) {
-          if (state.hideOwnerComments && cm.is_owner) continue;
-          comments.push({ ...cm, ch_name: c.name });
-        }
-      }
-      comments.sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
+      const comments = (state.hideOwnerComments ? viewerComments : allComments)
+        .slice()
+        .sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
 
       const cmHtml = comments.length
-        ? comments.slice(0, 20).map(cm => `
+        ? comments.slice(0, 25).map(cm => `
             <div class="c-item">
               <div class="c-head">
-                <span><strong style="color:var(--yellow);">${esc(cm.ch_name)}</strong> · ${esc(cm.author)} ${cm.is_owner ? "(公式固定)" : ""}</span>
-                <span>${esc((cm.published_at || "").slice(0, 16).replace("T", " "))} · 👍${cm.likes}</span>
+                <span><strong style="color:var(--text);">${esc(cm.author)}</strong> · <span style="color:var(--muted);">${esc(cm.ch_name)}</span>${cm.is_owner ? ' <span style="color:var(--dim);">(公式)</span>' : ""}</span>
+                <span>${esc((cm.published_at || "").slice(5, 16).replace("T", " ").replace("-", "/"))} · 高評価 ${cm.likes}</span>
               </div>
               <div class="c-text">${esc(cm.text)}</div>
-              <div style="margin-top:4px;"><a class="link-chip" href="https://youtu.be/${esc(cm.video_id)}" target="_blank" rel="noopener">対象動画を開く ↗</a></div>
+              <div style="margin-top:5px;"><a class="studio-link" style="padding-left:0;" href="https://youtu.be/${esc(cm.video_id)}" target="_blank" rel="noopener">対象動画を開く ↗</a></div>
             </div>
           `).join("")
-        : `<div style="color:var(--muted);font-size:13px;padding:16px 0;">表示対象の視聴者コメントはまだありません。</div>`;
+        : `<div style="color:var(--muted);font-size:13px;padding:16px 0;">表示対象の視聴者コメントはありません。</div>`;
 
-      const retroHtml = activeChs.map(c => `
-        <div style="margin-bottom:14px;">
-          <div style="font-weight:800;font-size:13px;color:var(--yellow);">${esc(c.name)} — 最新AI振り返り（docs/retro.md 抜粋）</div>
-          <div class="retro-pre">${esc(c.retro_excerpt || "振り返りメモ未取得")}</div>
-        </div>
-      `).join("");
+      const curRetroSlot = (state.retroSlot && activeChs.some(c => c.slot === state.retroSlot))
+        ? state.retroSlot
+        : (activeChs[0] ? activeChs[0].slot : null);
+      const curRetroCh = activeChs.find(c => c.slot === curRetroSlot) || activeChs[0];
+
+      const retroTabs = activeChs.length > 1
+        ? `<div class="seg-group">${activeChs.map(c =>
+            `<button type="button" class="seg-btn ${c.slot === curRetroSlot ? 'active' : ''}" data-rslot="${esc(c.slot)}">${esc(c.name)}</button>`
+          ).join("")}</div>`
+        : "";
 
       container.innerHTML = `
         <div class="section-grid">
           <div class="box">
-            <h3>
-              <span>💬 最新コメント一覧</span>
-              <button class="btn" id="toggleOwnerBtn" type="button">${state.hideOwnerComments ? "公式コメントも表示" : "視聴者のみに絞る"}</button>
-            </h3>
+            <div class="box-head">
+              <h3 class="box-title">最新コメント</h3>
+              <button class="btn" id="toggleOwnerBtn" type="button">${state.hideOwnerComments ? "公式固定も表示" : "視聴者のみ"}</button>
+            </div>
             ${cmHtml}
           </div>
           <div class="box">
-            <h3><span>🧠 Antigravity 振り返り・次回制作方針</span></h3>
-            ${retroHtml}
+            <div class="box-head">
+              <h3 class="box-title">振り返りメモ（docs/retro.md）</h3>
+              ${retroTabs}
+            </div>
+            <div class="retro-pre">${esc(curRetroCh ? (curRetroCh.retro_excerpt || "振り返りメモ未取得") : "")}</div>
           </div>
         </div>
       `;
       const tBtn = document.getElementById("toggleOwnerBtn");
       if (tBtn) tBtn.onclick = () => { state.hideOwnerComments = !state.hideOwnerComments; renderAll(); };
+      container.querySelectorAll("[data-rslot]").forEach(b => {
+        b.onclick = () => { state.retroSlot = b.dataset.rslot; renderAll(); };
+      });
     }
   }
 
-  function renderVideoCard(v) {
+  function renderVideoCard(v, uid) {
     const watchUrl = v.is_short ? `https://www.youtube.com/shorts/${v.id}` : `https://youtu.be/${v.id}`;
     const studioUrl = `https://studio.youtube.com/video/${v.id}/analytics/tab-overview/period-default`;
     const ana = v.analytics || {};
 
-    let statusPills = "";
+    let badgesHtml = "";
     if (v.state === "scheduled") {
-      statusPills = `<span class="pill pill-sched">📅 予約 ${esc(v.publish_at_jst)} (${fmtHoursLive(v.hours_live)})</span>`;
+      badgesHtml = `<span class="pill pill-sched">${esc(fmtShortJst(v.publish_at_jst))} 公開予定（${fmtHoursLive(v.hours_live)}）</span>`;
     } else {
-      statusPills += `<span class="pill pill-hot">⚡ ${v.views_per_hour} 再生/h</span>`;
-      if (v.delta_1h !== null && v.delta_1h > 0) {
-        statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_1h)} / 1h</span>`;
-      } else if (v.delta_6h !== null && v.delta_6h > 0) {
-        statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_6h)} / 6h</span>`;
+      if (v.delta_1h && v.delta_1h > 0) {
+        badgesHtml += `<span class="pill pill-now">1h +${fmtNum(v.delta_1h)}</span>`;
       }
-      if (v.delta_24h !== null && v.delta_24h > 0) {
-        statusPills += `<span class="pill pill-up">+${fmtNum(v.delta_24h)} / 24h</span>`;
+      if (typeof v.delta_today === "number" && v.delta_today > 0) {
+        badgesHtml += `<span class="pill pill-up">今日 +${fmtNum(v.delta_today)}</span>`;
+      }
+      if (v.delta_24h && v.delta_24h > 0 && v.delta_24h !== v.delta_today) {
+        badgesHtml += `<span class="pill pill-subtle">24h +${fmtNum(v.delta_24h)}</span>`;
       }
       if (v.channel_median_views > 20 && v.hours_live >= 4) {
         const ratio = v.views / v.channel_median_views;
-        if (ratio >= 1.15) {
-          statusPills += `<span class="pill pill-up">🔥 中央値の ${ratio.toFixed(1)}倍</span>`;
+        if (ratio >= 1.5) {
+          badgesHtml += `<span class="pill pill-now">中央値 ${ratio.toFixed(1)}×</span>`;
         }
       }
     }
 
-    const anaItems = [];
-    anaItems.push(`👍 ${fmtNum(v.likes)}`);
-    anaItems.push(`💬 ${fmtNum(v.comments)}`);
-    if (ana.avg_pct) anaItems.push(`維持率 ${ana.avg_pct}%`);
-    if (ana.avg_dur_sec) anaItems.push(`平均視聴 ${fmtDur(ana.avg_dur_sec)}`);
-    if (ana.engaged_views) anaItems.push(`エンゲージ ${fmtNum(ana.engaged_views)}`);
-    if (ana.subs_gained) anaItems.push(`登録 +${ana.subs_gained}`);
+    const metaSpans = [];
+    if (v.state !== "scheduled") {
+      metaSpans.push(`<span>高評価 ${fmtNum(v.likes)}</span>`);
+      if (v.comments > 0) {
+        metaSpans.push(`<span class="has-cm">コメント ${fmtNum(v.comments)}</span>`);
+      }
+      if (ana.avg_pct) metaSpans.push(`<span>維持率 ${ana.avg_pct}%</span>`);
+      if (ana.subs_gained) metaSpans.push(`<span style="color:var(--green);">登録 +${ana.subs_gained}</span>`);
+    }
+
+    const showChannelTag = state.selectedChannel === "all";
 
     return `
       <div class="v-card">
@@ -855,22 +1052,21 @@
         </a>
         <div style="min-width:0;">
           <div class="v-head">
-            <span class="ch-pill">${esc(v.ch_name)}</span>
-            <span class="time-ago">${esc(v.publish_at_jst)} · ${fmtHoursLive(v.hours_live)}</span>
+            <div class="v-head-left">
+              ${showChannelTag ? `<span class="ch-tag">${esc(v.ch_name)}</span>` : ""}
+              <span class="time-ago">${esc(fmtShortJst(v.publish_at_jst))} · ${fmtHoursLive(v.hours_live)}</span>
+            </div>
+            <a class="studio-link" href="${esc(studioUrl)}" target="_blank" rel="noopener">Studio ↗</a>
           </div>
           <a href="${esc(watchUrl)}" target="_blank" rel="noopener" class="v-title">${esc(v.title)}</a>
-          <div class="metrics-row">
-            ${v.state === "scheduled" ? "" : `<div class="big-views">${fmtNum(v.views)}<span>再生</span></div>`}
-            ${statusPills}
-          </div>
-          <div class="sub-metrics">${anaItems.map(x => `<span>${esc(x)}</span>`).join("")}</div>
-          <div class="actions-row">
-            <a class="link-chip" href="${esc(watchUrl)}" target="_blank" rel="noopener">▶ YouTube再生</a>
-            <a class="link-chip" href="${esc(studioUrl)}" target="_blank" rel="noopener">📊 Studio分析</a>
+          <div class="v-stats-bar">
+            ${v.state === "scheduled" ? "" : `<div class="big-views">${fmtNum(v.views)}<span>回</span></div>`}
+            ${badgesHtml}
+            ${metaSpans.length ? `<span class="meta-divider"></span><div class="inline-meta">${metaSpans.join("")}</div>` : ""}
           </div>
         </div>
         <div class="v-spark-col">
-          ${v.state === "scheduled" ? `<div class="spark-label">公開待機中</div>` : renderSparkline(v.sparkline)}
+          ${v.state === "scheduled" ? `<div class="spark-label" style="color:var(--cyan);">公開待機中</div>` : renderSparkline(v.sparkline, uid)}
         </div>
       </div>
     `;
@@ -886,7 +1082,7 @@
       document.getElementById("updatedText").textContent = "ロック中";
       return;
     }
-    if (showSpinner) document.getElementById("updatedText").textContent = "最新データ取得中...";
+    if (showSpinner) document.getElementById("updatedText").textContent = "更新中...";
     try {
       const res = await fetch(`data.enc?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -913,6 +1109,13 @@
     }
   };
   document.getElementById("refreshBtn").onclick = () => loadAndRender(true);
+  window.addEventListener("resize", () => {
+    if (state.data) {
+      const chs = state.data.channels || [];
+      const activeChs = state.selectedChannel === "all" ? chs : chs.filter(c => c.slot === state.selectedChannel);
+      renderGrowthPanel(activeChs);
+    }
+  });
 
   loadAndRender(true);
   setInterval(() => { if (localStorage.getItem(LS_KEY)) loadAndRender(false); }, 60000);

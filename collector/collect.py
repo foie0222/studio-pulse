@@ -206,19 +206,30 @@ def poll_one_channel(slot: str, cid: str, csec: str, rtoken: str, now_utc: datet
     st = ch.get("statistics") or {}
     uploads_pl = ((ch.get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
 
-    pl_items = yt.playlistItems().list(
-        part="contentDetails",
-        playlistId=uploads_pl,
-        maxResults=35,
-    ).execute().get("items") or []
+    pl_items: list[dict] = []
+    page_tok: str | None = None
+    for _ in range(2):  # Up to 100 videos per channel
+        resp = yt.playlistItems().list(
+            part="contentDetails",
+            playlistId=uploads_pl,
+            maxResults=50,
+            pageToken=page_tok,
+        ).execute()
+        pl_items.extend(resp.get("items") or [])
+        page_tok = resp.get("nextPageToken")
+        if not page_tok:
+            break
     vids = [it["contentDetails"]["videoId"] for it in pl_items if it.get("contentDetails", {}).get("videoId")]
 
     videos_raw = []
-    if vids:
-        videos_raw = yt.videos().list(
-            part="snippet,status,statistics,contentDetails",
-            id=",".join(vids),
-        ).execute().get("items") or []
+    for i in range(0, len(vids), 50):
+        chunk = vids[i : i + 50]
+        videos_raw.extend(
+            yt.videos().list(
+                part="snippet,status,statistics,contentDetails",
+                id=",".join(chunk),
+            ).execute().get("items") or []
+        )
 
     end_d = now_utc.astimezone(JST).strftime("%Y-%m-%d")
     start_d = (now_utc.astimezone(JST) - timedelta(days=60)).strftime("%Y-%m-%d")
@@ -369,6 +380,61 @@ def seed_local_history_if_available(video_ts: dict[str, list[list]], retro_notes
                 pass
 
 
+def _monotonic_video_pts(pts: list[list], cur_views: int | None = None) -> list[list]:
+    """Backwards-clamps retroactive YouTube view-audit deductions so one video's audit never masks other videos' gains."""
+    if not pts:
+        return []
+    out = [[int(p[0]), int(p[1])] for p in sorted(pts, key=lambda x: x[0])]
+    ceil_v = int(cur_views) if cur_views is not None else out[-1][1]
+    for i in range(len(out) - 1, -1, -1):
+        if out[i][1] > ceil_v:
+            out[i][1] = ceil_v
+        else:
+            ceil_v = out[i][1]
+    return out
+
+
+def _video_views_at(v: dict, pts: list[list], t_ms: int) -> float:
+    """Interpolates a single public video's real-time view count at epoch t_ms."""
+    pub_s = v.get("publish_at_utc") or ""
+    pub_ms = 0
+    if pub_s:
+        try:
+            pub_ms = int(datetime.fromisoformat(pub_s.replace("Z", "+00:00")).timestamp() * 1000)
+        except Exception:
+            pub_ms = 0
+    if pub_ms and t_ms < pub_ms:
+        return 0.0
+    if not pts:
+        return float(v.get("views") or 0)
+    if t_ms <= pts[0][0]:
+        if pub_ms and pub_ms < pts[0][0] and (pts[0][0] - pub_ms) <= 72 * 3600 * 1000:
+            r = (t_ms - pub_ms) / max(1, pts[0][0] - pub_ms)
+            return max(0.0, pts[0][1] * r)
+        return float(pts[0][1])
+    if t_ms >= pts[-1][0]:
+        return float(pts[-1][1])
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        if t1 >= t_ms:
+            if t1 == t0:
+                return float(v1)
+            return v0 + ((v1 - v0) * (t_ms - t0)) / (t1 - t0)
+    return float(pts[-1][1])
+
+
+def _interp_intraday(series: list[list], target_ms: int) -> int:
+    if not series:
+        return 0
+    if target_ms <= series[0][0]:
+        return int(series[0][1])
+    if target_ms >= series[-1][0]:
+        return int(series[-1][1])
+    for (t0, v0), (t1, v1) in zip(series, series[1:]):
+        if t0 <= target_ms <= t1:
+            return int(v1) if t1 == t0 else int(round(v0 + ((v1 - v0) * (target_ms - t0)) / (t1 - t0)))
+    return int(series[-1][1])
+
+
 def build_growth_series(
     ch_info: dict,
     c_pts: list[list],
@@ -377,12 +443,36 @@ def build_growth_series(
 ) -> tuple[list[dict], list[list]]:
     """
     Builds:
-      1) daily_series: [{"date": "YYYY-MM-DD", "daily": int, "cum": int}, ...] ending at exact live total_views.
-      2) intraday_series: [[epoch_ms, total_views], ...] over last 72h combining video_ts history + live 15-min c_pts.
+      1) daily_series: [{"date": "YYYY-MM-DD", "daily": int, "cum": int}, ...] ending at exact real-time total_views.
+      2) intraday_series: [[epoch_ms, total_views], ...] over last 72h driven by 15-min per-video real-time deltas
+         (eliminating YouTube channel.statistics.viewCount's 12-hour batch staircase).
     """
-    live_total = ch_info["total_views"]
+    now_ms = int(now_utc.timestamp() * 1000)
     now_jst = now_utc.astimezone(JST)
     today_s = now_jst.strftime("%Y-%m-%d")
+    raw_api_total = int(ch_info["total_views"])
+
+    pub_vids = [v for v in (ch_info.get("videos") or []) if v["state"] == "public"]
+    v_pts_map: dict[str, list[list]] = {
+        v["id"]: _monotonic_video_pts(video_ts.get(v["id"]) or [], v["views"]) for v in pub_vids
+    }
+
+    def sum_video_views_at(t_ms: int) -> float:
+        return sum(_video_views_at(v, v_pts_map[v["id"]], t_ms) for v in pub_vids)
+
+    # Identify when YouTube's batch channel counter last updated to raw_api_total
+    t_sync = now_ms
+    for p in reversed(c_pts):
+        if int(p[1]) == raw_api_total:
+            t_sync = int(p[0])
+        else:
+            break
+
+    s_now = sum_video_views_at(now_ms)
+    s_sync = sum_video_views_at(t_sync)
+    live_total = max(int(round(s_now)), int(round(raw_api_total + max(0.0, s_now - s_sync))))
+    ch_info["total_views"] = live_total
+
     da = sorted(ch_info.get("daily_analytics") or [], key=lambda x: x["day"])
 
     # Trim leading zero-view days before channel launch (keep 1 zero day right before first view for clean origin)
@@ -393,7 +483,6 @@ def build_growth_series(
     daily_map: dict[str, int] = {x["day"]: int(x["views"]) for x in da_trim}
     last_ana_day = da[-1]["day"] if da else (now_jst - timedelta(days=3)).strftime("%Y-%m-%d")
     ana_sum = sum(x["views"] for x in da)
-    base_offset = max(0, live_total - ana_sum) if not da else 0
 
     # Collect missing recent days after last_ana_day up to today_s
     dt_cur = datetime.strptime(last_ana_day, "%Y-%m-%d").date() + timedelta(days=1)
@@ -405,12 +494,11 @@ def build_growth_series(
 
     rem_views = max(0, live_total - ana_sum)
     if missing_days:
-        # Estimate relative weight per missing day from videos' recorded ts / publish dates
         weights: dict[str, float] = {d: 1.0 for d in missing_days}
-        for v in ch_info.get("videos") or []:
-            if v["state"] != "public" or v["views"] <= 0:
+        for v in pub_vids:
+            if v["views"] <= 0:
                 continue
-            pts = sorted(video_ts.get(v["id"]) or [], key=lambda x: x[0])
+            pts = v_pts_map[v["id"]]
             pub_day = (v.get("publish_at_jst") or "")[:10]
             if len(pts) >= 2:
                 prev_v = 0 if pub_day in weights else pts[0][1]
@@ -440,7 +528,6 @@ def build_growth_series(
         daily_map[today_s] += rem_views
 
     all_days = sorted(daily_map.keys())[-35:]
-    # Compute cumulative views prior to all_days[0]
     prior_sum = live_total - sum(daily_map[d] for d in all_days)
     cum = max(0, prior_sum)
     daily_series: list[dict] = []
@@ -449,21 +536,53 @@ def build_growth_series(
         cum += dv
         daily_series.append({"date": d_str, "daily": dv, "cum": cum})
 
-    # Intraday 72h series: anchor pre-exact history to daily_series EOD totals + all exact 15-min c_pts
-    now_ms = int(now_utc.timestamp() * 1000)
+    # Intraday 72h series: evaluate smooth real-time video-sum trajectory across 15-min timestamps
     win_start_ms = now_ms - 72 * 3600 * 1000
-    exact_pts = sorted([[int(p[0]), int(p[1])] for p in c_pts if p[0] >= win_start_ms], key=lambda x: x[0])
-    first_exact_ms = exact_pts[0][0] if exact_pts else now_ms + 1
+    today_start_ms = int(now_jst.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
 
+    raw_ts: set[int] = {now_ms, now_ms - 24 * 3600 * 1000, win_start_ms}
+    if today_start_ms >= win_start_ms:
+        raw_ts.add(today_start_ms)
+    for p in c_pts:
+        if p[0] >= win_start_ms:
+            raw_ts.add(int(p[0]))
+    for pts in v_pts_map.values():
+        for p in pts:
+            if p[0] >= win_start_ms:
+                raw_ts.add(int(p[0]))
+
+    # Determine earliest timestamp covered by recorded c_pts or video_ts
+    earliest_recorded = now_ms
+    for p in c_pts:
+        earliest_recorded = min(earliest_recorded, int(p[0]))
+    for pts in v_pts_map.values():
+        if pts:
+            earliest_recorded = min(earliest_recorded, int(pts[0][0]))
+
+    # Compact timestamps so adjacent samples are at least 5 min apart (preserving exact anchors)
+    pinned_ts = {now_ms, now_ms - 24 * 3600 * 1000, today_start_ms}
+    sample_ts: list[int] = []
+    for t in sorted(t for t in raw_ts if t >= max(win_start_ms, earliest_recorded)):
+        if not sample_ts or t in pinned_ts or (t - sample_ts[-1]) >= 300_000:
+            sample_ts.append(t)
+        elif sample_ts[-1] not in pinned_ts:
+            sample_ts[-1] = t
+
+    exact_pts: list[list[int]] = []
+    for t in sample_ts:
+        val = int(round(live_total - max(0.0, s_now - sum_video_views_at(t))))
+        val = max(0, min(live_total, val))
+        exact_pts.append([t, val])
+
+    first_exact_ms = exact_pts[0][0] if exact_pts else now_ms + 1
     eod_anchors: list[list[int]] = []
     for item in daily_series[:-1]:
-        # 23:59:59 JST of each completed day
         dt_eod = datetime.strptime(item["date"], "%Y-%m-%d").replace(
             hour=23, minute=59, second=59, tzinfo=JST
         )
         t_ms = int(dt_eod.timestamp() * 1000)
         if win_start_ms - 24 * 3600 * 1000 <= t_ms < first_exact_ms - 300_000:
-            eod_anchors.append([t_ms, int(item["cum"])])
+            eod_anchors.append([t_ms, min(live_total, int(item["cum"]))])
 
     if exact_pts:
         eod_anchors.append([exact_pts[0][0], exact_pts[0][1]])
@@ -474,11 +593,10 @@ def build_growth_series(
     recon_pts: list[list[int]] = []
     for (t0, v0), (t1, v1) in zip(eod_anchors, eod_anchors[1:]):
         span = max(1, t1 - t0)
-        # Emit 3-hour interpolated points inside [t0, t1)
         step_ms = 3 * 3600 * 1000
         cur_t = t0
         while cur_t < t1 - 600_000:
-            if cur_t >= win_start_ms and cur_t < first_exact_ms - 300_000:
+            if win_start_ms <= cur_t < first_exact_ms - 300_000:
                 frac = (cur_t - t0) / span
                 recon_pts.append([cur_t, int(round(v0 + (v1 - v0) * frac))])
             cur_t += step_ms
@@ -489,18 +607,20 @@ def build_growth_series(
 
     mono: list[list] = []
     for t_ms, val in sorted(merged, key=lambda x: x[0]):
+        val = min(live_total, val)
         if mono and val < mono[-1][1]:
             val = mono[-1][1]
         if mono and abs(t_ms - mono[-1][0]) < 120_000:
             mono[-1] = [t_ms, val]
         else:
             mono.append([t_ms, val])
+    if mono:
+        mono[-1][1] = live_total
     return daily_series, mono
 
 
-def compute_deltas(videos: list[dict], video_ts: dict[str, list[list]], now_ms: int) -> None:
-    """Computes +Δ views over 1h, 6h, 24h, and current views/hour velocity for each video."""
-    # Compute channel median 24h views for benchmark ratio
+def compute_deltas(videos: list[dict], video_ts: dict[str, list[list]], now_ms: int, today_start_ms: int) -> None:
+    """Computes +Δ views over 1h, 6h, today (since 00:00 JST), 24h, and views/hour velocity for each video."""
     mature_views = sorted(
         v["views"] for v in videos
         if v["state"] == "public" and v["hours_live"] >= 18.0 and v["views"] > 0
@@ -508,36 +628,24 @@ def compute_deltas(videos: list[dict], video_ts: dict[str, list[list]], now_ms: 
     ch_median = mature_views[len(mature_views) // 2] if mature_views else 0
 
     for v in videos:
-        pts = sorted(video_ts.get(v["id"]) or [], key=lambda x: x[0])
-        v["sparkline"] = pts[-48:]  # Last ~12–24h of points for crisp UI chart
         cur = v["views"]
+        pts = _monotonic_video_pts(video_ts.get(v["id"]) or [], cur)
+        v["sparkline"] = pts[-48:]  # Last ~12–24h of points for crisp UI chart
 
         def delta_since(hours: float) -> int | None:
+            if v["state"] != "public":
+                return None
             target = now_ms - int(hours * 3600 * 1000)
-            if not pts:
-                if v["state"] == "public" and 0 < v["hours_live"] <= hours:
-                    return cur
-                return None
-            if target <= pts[0][0]:
-                # If video was published within the window, entire view count was gained in window
-                if v["state"] == "public" and 0 < v["hours_live"] <= hours * 1.05:
-                    return cur
-                # Otherwise use earliest point if it covers at least 75% of the requested window
-                if pts[0][0] <= now_ms - int(hours * 0.75 * 3600 * 1000):
-                    return max(0, cur - pts[0][1])
-                return None
-            for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
-                if t0 <= target <= t1:
-                    ref_v = v1 if t1 == t0 else int(round(v0 + ((v1 - v0) * (target - t0)) / (t1 - t0)))
-                    return max(0, cur - ref_v)
-            return max(0, cur - pts[-1][1])
+            return max(0, int(round(cur - _video_views_at(v, pts, target))))
 
-        d1h = delta_since(1.0)
-        d6h = delta_since(6.0)
-        d24h = delta_since(24.0)
-        v["delta_1h"] = d1h
-        v["delta_6h"] = d6h
-        v["delta_24h"] = d24h
+        v["delta_1h"] = delta_since(1.0)
+        v["delta_6h"] = delta_since(6.0)
+        v["delta_24h"] = delta_since(24.0)
+        v["delta_today"] = (
+            max(0, int(round(cur - _video_views_at(v, pts, today_start_ms))))
+            if v["state"] == "public"
+            else None
+        )
         if v["state"] == "public" and v["hours_live"] > 0.15:
             v["views_per_hour"] = round(cur / max(0.25, v["hours_live"]), 1)
         else:
@@ -601,26 +709,24 @@ def main() -> int:
                     v_pts.append([now_ms, v["views"]])
                 video_ts[v["id"]] = v_pts[-MAX_POINTS_PER_VIDEO:]
 
-        compute_deltas(ch_info["videos"], video_ts, now_ms)
+        today_start_ms = int(now_jst.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+        compute_deltas(ch_info["videos"], video_ts, now_ms, today_start_ms)
         d_ser, intra_ser = build_growth_series(ch_info, c_pts, video_ts, now_utc)
         ch_info["daily_series"] = d_ser
         ch_info["intraday_series"] = intra_ser
 
-        # Exact 24h channel delta interpolated at (now_ms - 24h) from intraday_series
-        target_24 = now_ms - 24 * 3600 * 1000
-        ch_d24 = 0
+        # Exact channel deltas (today since 00:00 JST, 6h, 24h) from smooth real-time intraday_series
         if intra_ser:
-            if target_24 <= intra_ser[0][0]:
-                ch_d24 = max(0, ch_info["total_views"] - intra_ser[0][1])
-            else:
-                for (t0, v0), (t1, v1) in zip(intra_ser, intra_ser[1:]):
-                    if t0 <= target_24 <= t1:
-                        ref_v = v1 if t1 == t0 else int(round(v0 + ((v1 - v0) * (target_24 - t0)) / (t1 - t0)))
-                        ch_d24 = max(0, ch_info["total_views"] - ref_v)
-                        break
-        if ch_d24 == 0 and d_ser:
-            ch_d24 = int(d_ser[-1]["daily"])
+            ch_d24 = max(0, ch_info["total_views"] - _interp_intraday(intra_ser, now_ms - 24 * 3600 * 1000))
+            ch_d6 = max(0, ch_info["total_views"] - _interp_intraday(intra_ser, now_ms - 6 * 3600 * 1000))
+            ch_dtoday = max(0, ch_info["total_views"] - _interp_intraday(intra_ser, today_start_ms))
+        else:
+            ch_d24 = int(d_ser[-1]["daily"]) if d_ser else 0
+            ch_d6 = 0
+            ch_dtoday = 0
         ch_info["views_delta_24h"] = ch_d24
+        ch_info["views_delta_6h"] = ch_d6
+        ch_info["views_delta_today"] = ch_dtoday
         # Remove raw 60-day daily_analytics payload bloat once daily_series is built
         ch_info.pop("daily_analytics", None)
         if slot in retro_notes:
